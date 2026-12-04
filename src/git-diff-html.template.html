@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --panel2: #f0f2f5; --border: #dde1e6; --text: #1d2228; --muted: #69727d;
+  --add-code-bg: #dcf7e3; --add-code-fg: #116329; --add-code-hl: #a6ecb9; --add-code-bar: #2da44e;
+  --add-com-bg: #dcecff; --add-com-fg: #0b4fa8; --add-com-hl: #a9cdfb; --add-com-bar: #3b82f6;
+  --del-code-bg: #ffe3e3; --del-code-fg: #a40e26; --del-code-hl: #ffb3b8; --del-code-bar: #e5484d;
+  --del-com-bg: #fff0d9; --del-com-fg: #8a4b00; --del-com-hl: #ffd08a; --del-com-bar: #f59e0b;
+  --blank-bg: #eef0f3; --blank-bar: #b4bcc6;
+  --hunk-bg: #eef2fb; --hunk-fg: #4b5b7c;
+  --accent: #5b5bd6;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #161a20; --panel2: #1c2129; --border: #2a313b; --text: #e3e7ec; --muted: #8b95a3;
+  --add-code-bg: #12321e; --add-code-fg: #7ee2a0; --add-code-hl: #1d5a33; --add-code-bar: #3fb950;
+  --add-com-bg: #12294a; --add-com-fg: #8cc0ff; --add-com-hl: #1e4580; --add-com-bar: #4c8dff;
+  --del-code-bg: #3a1619; --del-code-fg: #ff9a9f; --del-code-hl: #6b232a; --del-code-bar: #f85149;
+  --del-com-bg: #3a2810; --del-com-fg: #ffc16b; --del-com-hl: #6a4612; --del-com-bar: #e3a008;
+  --blank-bg: #1b1f26; --blank-bar: #4b5563;
+  --hunk-bg: #1a2133; --hunk-fg: #94a6cc;
+  --accent: #8b8bf5;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input { font: inherit; color: inherit; }
+.layout { display: grid; grid-template-columns: 320px 1fr; min-height: 100vh; }
+aside { position: sticky; top: 0; height: 100vh; overflow: auto; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+main { min-width: 0; padding: 20px 24px 80px; }
+
+/* ---- sidebar ---- */
+.brand { padding: 16px 16px 10px; border-bottom: 1px solid var(--border); }
+.brand h1 { font-size: 16px; margin: 0 0 2px; word-break: break-all; }
+.brand .sub { color: var(--muted); font-size: 12px; }
+.brand .branch { display: inline-block; margin-top: 6px; font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--border); }
+.search { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.search input { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); outline: none; }
+.search input:focus { border-color: var(--accent); }
+.filelist { list-style: none; margin: 0; padding: 6px; overflow: auto; flex: 1; }
+.filelist li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 7px; cursor: pointer; }
+.filelist li:hover { background: var(--panel2); }
+.filelist li.active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.filelist .fname { min-width: 0; }
+.filelist .fname b { display: block; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.filelist .fname span { display: block; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.filelist .nums { font-family: var(--mono); font-size: 11px; text-align: right; white-space: nowrap; }
+.filelist .minibar { grid-column: 2 / 4; height: 4px; }
+.plus { color: var(--add-code-bar); } .minus { color: var(--del-code-bar); }
+.badge { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font: 700 11px var(--mono); color: #fff; }
+.badge.A, .badge.U { background: #2da44e; } .badge.M { background: #d29922; } .badge.D { background: #e5484d; } .badge.R, .badge.C { background: #8250df; }
+.sidefoot { padding: 10px 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; background: var(--panel2); }
+
+/* ---- resumen ---- */
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.card .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.card .split { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.card .split i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.desc { color: var(--muted); margin: 0 0 14px; font-size: 13px; }
+.desc code { font-family: var(--mono); background: var(--panel2); padding: 1px 6px; border-radius: 5px; color: var(--text); }
+.bigbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--panel2); margin: 4px 0 6px; }
+.bigbar span, .minibar span { display: block; height: 100%; }
+.minibar { display: flex; border-radius: 3px; overflow: hidden; background: var(--panel2); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.s-add-code { background: var(--add-code-bar); } .s-add-comment { background: var(--add-com-bar); } .s-add-blank { background: color-mix(in srgb, var(--add-code-bar) 35%, var(--blank-bar)); }
+.s-del-code { background: var(--del-code-bar); } .s-del-comment { background: var(--del-com-bar); } .s-del-blank { background: color-mix(in srgb, var(--del-code-bar) 35%, var(--blank-bar)); }
+
+/* ---- toolbar ---- */
+.toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; margin-bottom: 8px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; }
+.seg button.on { background: var(--accent); color: #fff; }
+.grp { display: inline-flex; align-items: center; gap: 6px; }
+.glabel { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.seg button.on.v-add { background: var(--add-code-bar); } .seg button.on.v-del { background: var(--del-code-bar); } .seg button.on.v-com { background: var(--add-com-bar); }
+.pill { padding: 5px 11px; border-radius: 99px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; color: var(--muted); }
+.pill.on { color: var(--text); border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.pill.on::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+.pill:hover { border-color: var(--accent); }
+.status { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-height: 24px; }
+.status .fchip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--text); }
+.status .fchip button { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 0 4px; font-size: 13px; line-height: 1; border-radius: 99px; }
+.status .fchip button:hover { color: var(--text); background: var(--panel2); }
+.status .clear { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 2px 6px; text-decoration: underline; }
+.status b { color: var(--text); font-weight: 600; }
+.tog { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; user-select: none; }
+.tog input { accent-color: var(--accent); margin: 0; }
+.btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; }
+.btn:hover, .tog:hover { border-color: var(--accent); }
+.spacer { flex: 1; }
+
+/* ---- archivos ---- */
+.file { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; margin: 14px 0; overflow: clip; scroll-margin-top: calc(var(--tb, 52px) + 8px); }
+.fhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel2); border-bottom: 1px solid var(--border); cursor: pointer; position: sticky; top: var(--tb, 52px); z-index: 3; }
+.file.collapsed .fhead { border-bottom: 0; }
+.fhead .chev { width: 14px; transition: transform .15s; color: var(--muted); }
+.file.collapsed .chev { transform: rotate(-90deg); }
+.fhead .path { font: 600 13px var(--mono); word-break: break-all; }
+.fhead .path .old { color: var(--muted); text-decoration: line-through; font-weight: 400; }
+.fhead .lang { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+.chip { font: 11px var(--mono); padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+.chip.add-code { background: var(--add-code-bg); color: var(--add-code-fg); }
+.chip.add-comment { background: var(--add-com-bg); color: var(--add-com-fg); }
+.chip.del-code { background: var(--del-code-bg); color: var(--del-code-fg); }
+.chip.del-comment { background: var(--del-com-bg); color: var(--del-com-fg); }
+.chip.blank { background: var(--blank-bg); color: var(--muted); }
+.fhead .minibar { width: 90px; height: 6px; }
+.note { padding: 12px 16px; color: var(--muted); font-style: italic; }
+.file.collapsed .fbody { display: none; }
+.fbody { overflow-x: auto; }
+
+table.diff { width: 100%; border-collapse: collapse; font: 12.5px/1.55 var(--mono); tab-size: 4; }
+table.diff td { padding: 0 8px; vertical-align: top; }
+td.num { width: 1%; min-width: 46px; text-align: right; color: var(--muted); opacity: .75; user-select: none; white-space: nowrap; }
+td.sg { width: 1%; padding: 0 4px; user-select: none; text-align: center; font-weight: 700; }
+td.code { white-space: pre-wrap; word-break: break-word; }
+td.tag { width: 1%; padding: 0 6px; user-select: none; white-space: nowrap; }
+td.tag span { font: 10px system-ui, sans-serif; padding: 0 5px; border-radius: 4px; opacity: .85; }
+tr.hunk td { background: var(--hunk-bg); color: var(--hunk-fg); padding: 3px 8px; font-size: 12px; }
+tr.hunk td .ctxname { opacity: .7; margin-left: 10px; }
+tr.expand td { text-align: center; color: var(--muted); font-size: 11px; padding: 2px; background: var(--hunk-bg); }
+
+.c-add-code { background: var(--add-code-bg); } .c-add-code td.sg, .c-add-code .tag span { color: var(--add-code-fg); }
+.c-add-comment { background: var(--add-com-bg); color: var(--add-com-fg); } .c-add-comment td.code { font-style: italic; }
+.c-del-code { background: var(--del-code-bg); } .c-del-code td.sg { color: var(--del-code-fg); }
+.c-del-comment { background: var(--del-com-bg); color: var(--del-com-fg); } .c-del-comment td.code { font-style: italic; }
+.c-add-blank { background: color-mix(in srgb, var(--add-code-bg) 45%, var(--blank-bg)); }
+.c-del-blank { background: color-mix(in srgb, var(--del-code-bg) 45%, var(--blank-bg)); }
+.c-add-blank td.code::after, .c-del-blank td.code::after { content: "⏎ línea en blanco"; color: var(--muted); font-size: 10px; font-style: italic; opacity: .6; font-family: system-ui, sans-serif; }
+.tag .t-comment { background: var(--add-com-bar); color: #fff; }
+.c-del-comment .tag .t-comment { background: var(--del-com-bar); }
+.c-ctx td.code { color: color-mix(in srgb, var(--text) 80%, transparent); }
+.c-ctx.k-comment td.code { color: var(--muted); font-style: italic; }
+td.empty { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--panel2) 6px 7px); }
+mark { background: transparent; color: inherit; border-radius: 3px; }
+.c-add-code mark { background: var(--add-code-hl); } .c-add-comment mark { background: var(--add-com-hl); }
+.c-del-code mark { background: var(--del-code-hl); } .c-del-comment mark { background: var(--del-com-hl); }
+mark.ws { outline: 1px dashed currentColor; }
+.noeol { color: var(--del-code-bar); font-size: 10px; margin-left: 6px; font-family: system-ui; }
+
+/* archivo completo */
+.fullbtn { margin-left: 4px; padding: 2px 9px; font-size: 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; }
+.fullbtn:hover { border-color: var(--accent); }
+.fullbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+tr.delmark td { padding-top: 1px; padding-bottom: 1px; }
+tr.delmark td.code { cursor: pointer; font: italic 11px system-ui, sans-serif; color: var(--del-code-fg); background: color-mix(in srgb, var(--del-code-bg) 55%, transparent); }
+tr.delmark td.code:hover { text-decoration: underline; }
+tr.delmark td.sg { color: var(--del-code-fg); background: color-mix(in srgb, var(--del-code-bg) 55%, transparent); }
+table.full tr.delrow.fold { display: none; }
+.fullinfo { padding: 6px 14px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+
+/* split */
+table.split td.code { width: 50%; }
+table.split td.l-side + td.num { border-left: 1px solid var(--border); }
+
+/* filtros globales */
+body.hide-comments tr.only-comment, body.hide-blank tr.only-blank, body.only-changes tr.c-ctx { display: none; }
+body.only-add table.diff tr:not(.has-add), body.only-add .file.no-add, body.only-add #filelist li.no-add,
+body.only-del table.diff tr:not(.has-del), body.only-del .file.no-del, body.only-del #filelist li.no-del { display: none !important; }
+body.only-add table.split td[class*="c-del-"], body.only-del table.split td[class*="c-add-"] { opacity: .25; }
+body.only-add table.unified tr[class*="c-del-"], body.only-del table.unified tr[class*="c-add-"] { display: none !important; }
+body.only-comments table.diff tr:not(.has-comment), body.only-comments .file.no-comments, body.only-comments #filelist li.no-comments { display: none !important; }
+body.no-tags td.tag { display: none; }
+.empty-state { text-align: center; padding: 80px 20px; color: var(--muted); }
+.empty-state div { font-size: 46px; }
+@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } aside { position: static; height: auto; max-height: 40vh; } .summary { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<script type="application/json" id="data">__DATA__</script>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <h1 id="repo"></h1>
+      <div class="sub" id="head"></div>
+      <span class="branch" id="branch"></span>
+    </div>
+    <div class="search"><input id="filter" placeholder="Filtrar archivos…  ( / )" autocomplete="off"></div>
+    <ul class="filelist" id="filelist"></ul>
+    <div class="sidefoot"><kbd>j</kbd>/<kbd>k</kbd> archivo siguiente/anterior · <kbd>x</kbd> colapsar · <kbd>s</kbd> vista · <kbd>f</kbd> archivo completo · <kbd>a</kbd>/<kbd>d</kbd> agregadas/eliminadas · <kbd>c</kbd>/<kbd>o</kbd> código/comentarios · <kbd>Esc</kbd> limpiar filtros</div>
+  </aside>
+  <main>
+    <p class="desc" id="desc"></p>
+    <section class="summary" id="summary"></section>
+    <div class="bigbar" id="bigbar"></div>
+    <div class="legend">
+      <span><i class="s-add-code"></i>código agregado</span>
+      <span><i class="s-add-comment"></i>comentario agregado</span>
+      <span><i class="s-add-blank"></i>blanco agregado</span>
+      <span><i class="s-del-code"></i>código eliminado</span>
+      <span><i class="s-del-comment"></i>comentario eliminado</span>
+      <span><i class="s-del-blank"></i>blanco eliminado</span>
+    </div>
+    <div class="toolbar">
+      <div class="grp"><span class="glabel">Vista</span>
+        <div class="seg" id="mode"><button data-v="unified" title="Unificado (s)">Unificado</button><button data-v="split" title="Lado a lado (s)">Lado a lado</button><button data-v="full" title="Archivo completo tal como queda (f = solo el archivo actual)">📄 Completo</button></div></div>
+      <div class="grp"><span class="glabel">Líneas</span>
+        <div class="seg" id="lines"><button data-v="all">Todas</button><button data-v="add" class="v-add" title="Solo agregadas (a)">+ Agregadas</button><button data-v="del" class="v-del" title="Solo eliminadas (d)">− Eliminadas</button></div></div>
+      <div class="grp"><span class="glabel">Tipo</span>
+        <div class="seg" id="kind"><button data-v="all">Todo</button><button data-v="code" title="Solo código, sin comentarios (c)">Código</button><button data-v="comment" class="v-com" title="Solo comentarios (o)">Comentarios</button></div></div>
+      <div class="grp"><span class="glabel">Mostrar</span>
+        <button class="pill" data-k="context" title="Líneas sin cambios alrededor de cada cambio">Contexto</button><button class="pill" data-k="blank" title="Líneas en blanco agregadas/eliminadas">Blancos</button><button class="pill" data-k="tags" title="Etiqueta «coment.» en cada comentario">Etiquetas</button></div>
+      <span class="spacer"></span>
+      <button class="btn" id="b-collapse" title="Colapsar todos los archivos">⊟</button>
+      <button class="btn" id="b-expand" title="Expandir todos los archivos">⊞</button>
+      <button class="btn" id="b-theme" title="Tema claro/oscuro">◐</button>
+      <div class="status" id="status"></div>
+    </div>
+    <div id="files"></div>
+  </main>
+</div>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById("data").textContent);
+  const { meta, files } = DATA;
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("gdiff." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("gdiff." + k, JSON.stringify(v)); } catch {} },
+  };
+  const STATUS = { A: "agregado", M: "modificado", D: "eliminado", R: "renombrado", C: "copiado", U: "nuevo (sin seguimiento)" };
+  const NOISY = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|poetry\.lock|uv\.lock|Cargo\.lock|composer\.lock|Gemfile\.lock|go\.sum)$|\.min\.(js|css)$|\.map$/;
+
+  // ---------- tema ----------
+  const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
+  let theme = store.get("theme", prefersDark ? "dark" : "light");
+  const applyTheme = () => document.documentElement.setAttribute("data-theme", theme);
+  applyTheme();
+  $("#b-theme").onclick = () => { theme = theme === "dark" ? "light" : "dark"; store.set("theme", theme); applyTheme(); };
+
+  // ---------- encabezado ----------
+  document.title = `diff · ${meta.repo} · ${meta.branch}`;
+  $("#repo").textContent = meta.repo;
+  $("#head").textContent = meta.head || "";
+  $("#branch").textContent = "⎇ " + meta.branch;
+  $("#desc").innerHTML = `<code>${esc(meta.description)}</code>${meta.untracked ? " + archivos nuevos sin seguimiento" : ""} · generado ${esc(meta.generatedAt)} · <span title="${esc(meta.root)}">${esc(meta.root)}</span>`;
+
+  const fileHasComments = (f) => f.stats.add.comment + f.stats.del.comment > 0;
+  const fileCls = (f) => (fileHasComments(f) ? "" : " no-comments") + (sum(f, "add") ? "" : " no-add") + (sum(f, "del") ? "" : " no-del");
+  const sum = (f, side) => f.stats[side].code + f.stats[side].comment + f.stats[side].blank;
+  const T = { add: { code: 0, comment: 0, blank: 0 }, del: { code: 0, comment: 0, blank: 0 } };
+  for (const f of files) for (const s of ["add", "del"]) for (const k of ["code", "comment", "blank"]) T[s][k] += f.stats[s][k];
+  const tAdd = T.add.code + T.add.comment + T.add.blank, tDel = T.del.code + T.del.comment + T.del.blank;
+  const byStatus = files.reduce((a, f) => ((a[f.status] = (a[f.status] || 0) + 1), a), {});
+  const nf = new Intl.NumberFormat("es-CL");
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+  $("#summary").innerHTML = `
+    <div class="card"><div class="label">Archivos</div><div class="big">${nf.format(files.length)}</div>
+      <div class="split">${Object.entries(byStatus).map(([s, n]) => `<span><span class="badge ${s}" style="width:16px;height:16px;font-size:10px">${s}</span> ${n} ${STATUS[s]}</span>`).join("")}</div></div>
+    <div class="card"><div class="label">Líneas agregadas</div><div class="big plus">+${nf.format(tAdd)}</div>
+      <div class="split"><span><i class="s-add-code"></i>${nf.format(T.add.code)} código</span><span><i class="s-add-comment"></i>${nf.format(T.add.comment)} coment.</span><span><i class="s-add-blank"></i>${nf.format(T.add.blank)} blanco</span></div></div>
+    <div class="card"><div class="label">Líneas eliminadas</div><div class="big minus">−${nf.format(tDel)}</div>
+      <div class="split"><span><i class="s-del-code"></i>${nf.format(T.del.code)} código</span><span><i class="s-del-comment"></i>${nf.format(T.del.comment)} coment.</span><span><i class="s-del-blank"></i>${nf.format(T.del.blank)} blanco</span></div></div>
+    <div class="card"><div class="label">Balance neto</div><div class="big">${tAdd - tDel >= 0 ? "+" : "−"}${nf.format(Math.abs(tAdd - tDel))}</div>
+      <div class="split"><span>código neto: ${T.add.code - T.del.code >= 0 ? "+" : ""}${nf.format(T.add.code - T.del.code)}</span><span>comentarios: ${pct(T.add.comment, tAdd)}% de lo agregado</span></div></div>`;
+
+  const barHTML = (st, total) => {
+    if (!total) return "";
+    return ["add-code", "add-comment", "add-blank", "del-code", "del-comment", "del-blank"].map((key) => {
+      const [s, k] = key.split("-"); const v = st[s][k];
+      return v ? `<span class="s-${key}" style="width:${(v / total) * 100}%" title="${v} ${key}"></span>` : "";
+    }).join("");
+  };
+  $("#bigbar").innerHTML = barHTML(T, tAdd + tDel);
+
+  if (!files.length) {
+    $("#files").innerHTML = `<div class="empty-state"><div>✨</div><p>No hay diferencias para mostrar.</p></div>`;
+  }
+
+  // ---------- sidebar ----------
+  const fl = $("#filelist");
+  const dirOf = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+  const baseOf = (p) => p.slice(p.lastIndexOf("/") + 1);
+  fl.innerHTML = files.map((f, i) => {
+    const total = sum(f, "add") + sum(f, "del");
+    return `<li data-i="${i}" class="${fileCls(f)}" title="${esc(f.newPath)}"><span class="badge ${f.status}">${f.status}</span>
+      <span class="fname"><b>${esc(baseOf(f.newPath))}</b><span>${esc(dirOf(f.newPath) || "./")}</span></span>
+      <span class="nums">${f.binary ? "bin" : `<span class="plus">+${sum(f, "add")}</span> <span class="minus">−${sum(f, "del")}</span>`}</span>
+      <span class="minibar">${barHTML(f.stats, total)}</span></li>`;
+  }).join("");
+  fl.addEventListener("click", (e) => {
+    const li = e.target.closest("li"); if (!li) return;
+    goTo(+li.dataset.i);
+  });
+  $("#filter").addEventListener("input", (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    files.forEach((f, i) => {
+      const hit = !q || f.newPath.toLowerCase().includes(q) || (f.oldPath || "").toLowerCase().includes(q);
+      fl.children[i].style.display = hit ? "" : "none";
+      cards[i].style.display = hit ? "" : "none";
+    });
+    updateStatus();
+  });
+
+  // ---------- render de líneas ----------
+  function inlineDiff(a, b) {
+    // resalta solo el tramo que cambia (prefijo/sufijo comunes)
+    let p = 0; const max = Math.min(a.length, b.length);
+    while (p < max && a[p] === b[p]) p++;
+    let s = 0;
+    while (s < max - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
+    const midA = a.slice(p, a.length - s), midB = b.slice(p, b.length - s);
+    const similar = (a.length - midA.length + b.length - midB.length) / (a.length + b.length || 1) > 0.35;
+    if (!similar) return [esc(a), esc(b)];
+    const tail = (x) => (s ? esc(x.slice(x.length - s)) : "");
+    return [esc(a.slice(0, p)) + (midA ? `<mark>${esc(midA)}</mark>` : "") + tail(a), esc(b.slice(0, p)) + (midB ? `<mark>${esc(midB)}</mark>` : "") + tail(b)];
+  }
+
+  // agrupa líneas de un hunk en bloques: ctx sueltos o pares (dels, adds)
+  function blocks(lines) {
+    const out = []; let i = 0;
+    while (i < lines.length) {
+      if (lines[i].t === " ") { out.push({ ctx: lines[i] }); i++; continue; }
+      const dels = [], adds = [];
+      while (i < lines.length && lines[i].t === "-") dels.push(lines[i++]);
+      while (i < lines.length && lines[i].t === "+") adds.push(lines[i++]);
+      out.push({ dels, adds });
+    }
+    return out;
+  }
+  function htmlPairs(dels, adds) {
+    const dh = dels.map((l) => esc(l.s)), ah = adds.map((l) => esc(l.s));
+    const n = Math.min(dels.length, adds.length);
+    for (let j = 0; j < n; j++) {
+      if (dels[j].k === "blank" || adds[j].k === "blank") continue;
+      if (dels[j].s.length + adds[j].s.length > 4000) continue;
+      [dh[j], ah[j]] = inlineDiff(dels[j].s, adds[j].s);
+    }
+    return [dh, ah];
+  }
+  const noeol = (l) => (l && l.noeol ? `<span class="noeol" title="sin salto de línea al final del archivo">⊘ sin EOL</span>` : "");
+  const tagCell = (l) => `<td class="tag">${l && l.k === "comment" && l.t !== " " ? '<span class="t-comment">coment.</span>' : ""}</td>`;
+  const kindClass = (sides) => {
+    const ch = sides.filter((l) => l && l.t !== " ");
+    if (!ch.length) return "";
+    const has = (ch.some((l) => l.k === "comment") ? " has-comment" : "") + (ch.some((l) => l.t === "+") ? " has-add" : "") + (ch.some((l) => l.t === "-") ? " has-del" : "");
+    if (ch.every((l) => l.k === "comment")) return has + " only-comment";
+    if (ch.every((l) => l.k === "blank")) return has + " only-blank";
+    return has;
+  };
+  const hunkCls = (hk) => "hunk" + (hk.lines.some((l) => l.t !== " " && l.k === "comment") ? " has-comment" : "") +
+    (hk.lines.some((l) => l.t === "+") ? " has-add" : "") + (hk.lines.some((l) => l.t === "-") ? " has-del" : "");
+  const lc = (l) => (l.t === " " ? `c-ctx k-${l.k}` : `c-${l.t === "+" ? "add" : "del"}-${l.k}`);
+
+  function renderUnified(f) {
+    let h = `<table class="diff unified">`;
+    for (const hk of f.hunks) {
+      h += `<tr class="${hunkCls(hk)}"><td colspan="6">${esc(hk.header)}<span class="ctxname">${esc(hk.ctx)}</span></td></tr>`;
+      for (const b of blocks(hk.lines)) {
+        if (b.ctx) {
+          const l = b.ctx;
+          h += `<tr class="${lc(l)}"><td class="num">${l.o}</td><td class="num">${l.n}</td><td class="sg"></td>${tagCell(null)}<td class="code">${esc(l.s)}${noeol(l)}</td></tr>`;
+          continue;
+        }
+        const [dh, ah] = htmlPairs(b.dels, b.adds);
+        b.dels.forEach((l, j) => {
+          h += `<tr class="${lc(l)}${kindClass([l])}"><td class="num">${l.o}</td><td class="num"></td><td class="sg">−</td>${tagCell(l)}<td class="code">${dh[j]}${noeol(l)}</td></tr>`;
+        });
+        b.adds.forEach((l, j) => {
+          h += `<tr class="${lc(l)}${kindClass([l])}"><td class="num"></td><td class="num">${l.n}</td><td class="sg">+</td>${tagCell(l)}<td class="code">${ah[j]}${noeol(l)}</td></tr>`;
+        });
+      }
+    }
+    return h + `</table>`;
+  }
+
+  function sideCells(l, html, side) {
+    if (!l) return `<td class="num ${side}-side"></td><td class="sg empty"></td><td class="tag empty"></td><td class="code empty"></td>`;
+    const sg = l.t === "+" ? "+" : l.t === "-" ? "−" : "";
+    const num = side === "l" ? l.o : l.n;
+    return `<td class="num ${side}-side ${lc(l)}">${num}</td><td class="sg ${lc(l)}">${sg}</td><td class="tag ${lc(l)}">${l.k === "comment" && l.t !== " " ? '<span class="t-comment">coment.</span>' : ""}</td><td class="code ${lc(l)}">${html}${noeol(l)}</td>`;
+  }
+  function renderSplit(f) {
+    let h = `<table class="diff split">`;
+    for (const hk of f.hunks) {
+      h += `<tr class="${hunkCls(hk)}"><td colspan="8">${esc(hk.header)}<span class="ctxname">${esc(hk.ctx)}</span></td></tr>`;
+      for (const b of blocks(hk.lines)) {
+        if (b.ctx) {
+          const l = b.ctx, s = esc(l.s);
+          h += `<tr class="c-ctx">${sideCells(l, s, "l")}${sideCells(l, s, "r")}</tr>`;
+          continue;
+        }
+        const [dh, ah] = htmlPairs(b.dels, b.adds);
+        const n = Math.max(b.dels.length, b.adds.length);
+        for (let j = 0; j < n; j++) {
+          const d = b.dels[j], a = b.adds[j];
+          h += `<tr class="chg${kindClass([d, a])}">${sideCells(d, dh[j], "l")}${sideCells(a, ah[j], "r")}</tr>`;
+        }
+      }
+    }
+    return h + `</table>`;
+  }
+  // en split, el color va por celda: mover clases de fila a celdas
+  const splitCss = document.createElement("style");
+  splitCss.textContent = `
+    table.split tr td.c-add-code{background:var(--add-code-bg)} table.split tr td.c-add-comment{background:var(--add-com-bg);color:var(--add-com-fg)}
+    table.split tr td.c-del-code{background:var(--del-code-bg)} table.split tr td.c-del-comment{background:var(--del-com-bg);color:var(--del-com-fg)}
+    table.split td.code.c-add-comment, table.split td.code.c-del-comment{font-style:italic}
+    table.split td.c-add-blank{background:color-mix(in srgb,var(--add-code-bg) 45%,var(--blank-bg))} table.split td.c-del-blank{background:color-mix(in srgb,var(--del-code-bg) 45%,var(--blank-bg))}
+    table.split td.code.c-add-blank::after, table.split td.code.c-del-blank::after{content:"⏎ línea en blanco";color:var(--muted);font-size:10px;font-style:italic;opacity:.6;font-family:system-ui,sans-serif}
+    table.split td.sg.c-add-code, table.split td.sg.c-add-blank{color:var(--add-code-fg)} table.split td.sg.c-del-code, table.split td.sg.c-del-blank{color:var(--del-code-fg)}
+    table.split td.code.c-add-code mark{background:var(--add-code-hl)} table.split td.code.c-del-code mark{background:var(--del-code-hl)}
+    table.split td.code.c-add-comment mark{background:var(--add-com-hl)} table.split td.code.c-del-comment mark{background:var(--del-com-hl)}
+    table.split td.tag.c-del-comment .t-comment{background:var(--del-com-bar)}
+    table.split td.code.c-ctx.k-comment{color:var(--muted);font-style:italic}
+    body.only-changes table.split tr.c-ctx{display:none}`;
+  document.head.appendChild(splitCss);
+
+  // ---------- tarjetas de archivo ----------
+  let mode = store.get("mode", "unified");
+  const container = $("#files");
+  const cards = [];
+  const rendered = new Set();
+
+  files.forEach((f, i) => {
+    const el = document.createElement("section");
+    el.className = "file" + fileCls(f); el.id = "f" + i;
+    const changed = sum(f, "add") + sum(f, "del");
+    const big = changed > 1500 || NOISY.test(f.newPath) || f.status === "D";
+    if (big) el.classList.add("collapsed");
+    const pathHTML = f.status === "R" || f.status === "C"
+      ? `<span class="old">${esc(f.oldPath)}</span> → ${esc(f.newPath)}` : esc(f.newPath);
+    const chip = (cls, sign, n, label) => (n ? `<span class="chip ${cls}">${sign}${n} ${label}</span>` : "");
+    const chips = f.binary ? `<span class="chip blank">binario</span>` :
+      chip("add-code", "+", f.stats.add.code, "código") + chip("add-comment", "+", f.stats.add.comment, "coment.") +
+      chip("blank", "+", f.stats.add.blank, "blanco") + chip("del-code", "−", f.stats.del.code, "código") +
+      chip("del-comment", "−", f.stats.del.comment, "coment.") + chip("blank", "−", f.stats.del.blank, "blanco");
+    el.innerHTML = `<div class="fhead"><span class="chev">▾</span><span class="badge ${f.status}" title="${STATUS[f.status]}">${f.status}</span>
+      <span class="path">${pathHTML}</span><span class="lang">${esc(f.lang || "")}</span>
+      <span class="chips">${chips}</span><span class="minibar">${barHTML(f.stats, changed)}</span>${f.full != null ? `<button class="fullbtn" title="Ver el archivo completo tal como queda (f)">📄 Completo</button>` : ""}</div><div class="fbody"></div>`;
+    el.querySelector(".fhead").addEventListener("click", () => toggle(i));
+    const fb = el.querySelector(".fullbtn");
+    if (fb) fb.addEventListener("click", (e) => { e.stopPropagation(); toggleFull(i); });
+    container.appendChild(el);
+    cards.push(el);
+  });
+
+  // ---------- vista de archivo completo ----------
+  let fileMode = {};
+  const effMode = (i) => fileMode[i] || mode;
+  function toggleFull(i) {
+    const isFull = effMode(i) === "full";
+    fileMode[i] = isFull ? (mode === "full" ? "unified" : null) : "full";
+    if (!fileMode[i]) delete fileMode[i];
+    cards[i].classList.remove("collapsed");
+    renderBody(i);
+  }
+  let delSeq = 0;
+  function renderFull(f) {
+    const text = f.full.endsWith("\n") ? f.full.slice(0, -1) : f.full;
+    const lines = f.full === "" ? [] : text.split("\n").map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l));
+    const adds = new Map(), dels = new Map();
+    for (const hk of f.hunks) {
+      const m = hk.header.match(/\+(\d+)(?:,(\d+))?/);
+      const start = m ? +m[1] : 1, count = m && m[2] != null ? +m[2] : 1;
+      let next = count === 0 ? start + 1 : start;
+      for (const l of hk.lines) {
+        if (l.t === " ") next = l.n + 1;
+        else if (l.t === "+") { adds.set(l.n, l); next = l.n + 1; }
+        else { if (!dels.has(next)) dels.set(next, []); dels.get(next).push(l); }
+      }
+    }
+    const nAdd = adds.size, nDelBlocks = dels.size;
+    let h = `<div class="fullinfo">Archivo completo tal como queda · ${lines.length} líneas · ${nAdd} agregadas resaltadas · ${nDelBlocks} punto(s) con líneas eliminadas (clic en ▸ para verlas)</div><table class="diff full">`;
+    for (let i = 1; i <= lines.length + 1; i++) {
+      const d = dels.get(i);
+      if (d) {
+        const id = "d" + delSeq++;
+        const hasC = d.some((l) => l.k === "comment") ? " has-comment" : "";
+        h += `<tr class="delmark has-del${hasC}" data-x="${id}"><td class="num"></td><td class="sg">−</td><td class="tag"></td><td class="code">▸ ${d.length} línea${d.length > 1 ? "s" : ""} eliminada${d.length > 1 ? "s" : ""} aquí</td></tr>`;
+        for (const l of d) h += `<tr class="${lc(l)}${kindClass([l])} delrow fold" data-p="${id}"><td class="num">${l.o}</td><td class="sg">−</td>${tagCell(l)}<td class="code">${esc(l.s)}</td></tr>`;
+      }
+      if (i > lines.length) break;
+      const a = adds.get(i);
+      const cls = a ? lc(a) + kindClass([a]) : "c-ctx";
+      h += `<tr class="${cls}"><td class="num">${i}</td><td class="sg">${a ? "+" : ""}</td>${tagCell(a)}<td class="code">${esc(lines[i - 1])}${i === lines.length && !f.full.endsWith("\n") && f.full !== "" ? noeol({ noeol: true }) : ""}</td></tr>`;
+    }
+    return h + `</table>`;
+  }
+  container.addEventListener("click", (e) => {
+    const m = e.target.closest("tr.delmark"); if (!m) return;
+    const rows = m.parentElement.querySelectorAll(`tr[data-p="${m.dataset.x}"]`);
+    const open = rows[0] && rows[0].classList.contains("fold");
+    rows.forEach((r) => r.classList.toggle("fold", !open));
+    const td = m.querySelector("td.code"); td.textContent = (open ? "▾" : "▸") + td.textContent.slice(1);
+  });
+
+  function renderBody(i) {
+    const f = files[i], body = cards[i].querySelector(".fbody");
+    const em = effMode(i);
+    const fb = cards[i].querySelector(".fullbtn"); if (fb) fb.classList.toggle("on", em === "full");
+    let h = "";
+    if (f.notes.length) h += `<div class="note">${esc(f.notes.join(" · "))}</div>`;
+    if (f.binary) h += `<div class="note">Archivo binario: no se muestra el contenido.</div>`;
+    else if (em === "full" && f.full != null) h += renderFull(f);
+    else if (!f.hunks.length) { if (!f.notes.length) h += `<div class="note">Sin cambios de contenido.</div>`; }
+    else {
+      if (em === "full") h += `<div class="note">Contenido completo no disponible${f.status === "D" ? " (archivo eliminado)" : f.fullNote ? " (" + esc(f.fullNote) + ")" : ""}; se muestra el diff.</div>`;
+      h += em === "split" ? renderSplit(f) : renderUnified(f);
+    }
+    body.innerHTML = h;
+    rendered.add(i);
+  }
+  function ensure(i) { if (!rendered.has(i) && !cards[i].classList.contains("collapsed")) renderBody(i); }
+  function toggle(i, force) {
+    const c = cards[i]; const collapse = force ?? !c.classList.contains("collapsed");
+    c.classList.toggle("collapsed", collapse);
+    if (!collapse) ensure(i);
+  }
+
+  // render perezoso: solo lo que está cerca del viewport
+  const io = new IntersectionObserver((ents) => {
+    for (const e of ents) if (e.isIntersecting) ensure(+e.target.id.slice(1));
+  }, { rootMargin: "1500px 0px" });
+  cards.forEach((c) => io.observe(c));
+
+  // archivo activo en la sidebar
+  let active = -1;
+  const spy = new IntersectionObserver((ents) => {
+    for (const e of ents) if (e.isIntersecting) setActive(+e.target.id.slice(1));
+  }, { rootMargin: "-80px 0px -70% 0px" });
+  cards.forEach((c) => spy.observe(c));
+  function setActive(i) {
+    if (active >= 0 && fl.children[active]) fl.children[active].classList.remove("active");
+    active = i; const li = fl.children[i];
+    if (li) { li.classList.add("active"); li.scrollIntoView({ block: "nearest" }); }
+  }
+  function goTo(i) {
+    if (i < 0 || i >= cards.length) return;
+    toggle(i, false);
+    cards[i].scrollIntoView({ behavior: "smooth", block: "start" });
+    setActive(i);
+  }
+
+  const tbSize = () => document.documentElement.style.setProperty("--tb", $(".toolbar").offsetHeight + "px");
+  tbSize(); addEventListener("resize", tbSize);
+
+  // ---------- controles ----------
+  const DEFAULTS = { lines: "all", kind: "all", context: true, blank: true, tags: true };
+  const st = Object.assign({}, DEFAULTS, store.get("filters", {}));
+  const LABELS = {
+    lines: { add: "+ solo agregadas", del: "− solo eliminadas" },
+    kind: { code: "solo código", comment: "solo comentarios" },
+    context: { false: "sin contexto" }, blank: { false: "sin blancos" },
+  };
+  const segOn = (id, v) => document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  function applyFilters() {
+    store.set("filters", st);
+    const b = document.body.classList;
+    b.toggle("only-add", st.lines === "add"); b.toggle("only-del", st.lines === "del");
+    b.toggle("hide-comments", st.kind === "code"); b.toggle("only-comments", st.kind === "comment");
+    b.toggle("only-changes", !st.context); b.toggle("hide-blank", !st.blank); b.toggle("no-tags", !st.tags);
+    segOn("lines", st.lines); segOn("kind", st.kind);
+    document.querySelectorAll(".pill").forEach((p) => p.classList.toggle("on", !!st[p.dataset.k]));
+    updateStatus();
+  }
+  function updateStatus() {
+    const shown = cards.filter((c) => getComputedStyle(c).display !== "none").length;
+    const act = Object.keys(LABELS).filter((k) => st[k] !== DEFAULTS[k]);
+    let h = `Mostrando <b>${shown}</b> de ${cards.length} archivos`;
+    if (act.length) {
+      h += " · " + act.map((k) => `<span class="fchip">${LABELS[k][String(st[k])]}<button data-reset="${k}" title="Quitar filtro">✕</button></span>`).join("");
+      h += `<button class="clear" id="clear" title="Esc">Limpiar filtros</button>`;
+    }
+    $("#status").innerHTML = h;
+    tbSize();
+  }
+  const clearFilters = () => { Object.assign(st, DEFAULTS, { tags: st.tags }); applyFilters(); };
+  $("#status").addEventListener("click", (e) => {
+    const r = e.target.closest("[data-reset]");
+    if (r) { st[r.dataset.reset] = DEFAULTS[r.dataset.reset]; applyFilters(); }
+    else if (e.target.id === "clear") clearFilters();
+  });
+  const setF = (k, v) => { st[k] = v; applyFilters(); };
+  document.querySelectorAll("#lines button").forEach((b) => (b.onclick = () => setF("lines", b.dataset.v)));
+  document.querySelectorAll("#kind button").forEach((b) => (b.onclick = () => setF("kind", b.dataset.v)));
+  document.querySelectorAll(".pill").forEach((p) => (p.onclick = () => setF(p.dataset.k, !st[p.dataset.k])));
+
+  const setMode = (m) => {
+    mode = m; store.set("mode", m);
+    segOn("mode", m);
+    rendered.clear(); fileMode = {};
+    cards.forEach((c) => { c.querySelector(".fbody").innerHTML = ""; });
+    cards.forEach((c, i) => { const r = c.getBoundingClientRect(); if (r.bottom > -1500 && r.top < innerHeight + 1500) ensure(i); });
+  };
+  document.querySelectorAll("#mode button").forEach((b) => (b.onclick = () => setMode(b.dataset.v)));
+  setMode(mode);
+  applyFilters();
+  $("#b-collapse").onclick = () => cards.forEach((_, i) => toggle(i, true));
+  $("#b-expand").onclick = () => cards.forEach((c) => { c.classList.remove("collapsed"); io.unobserve(c); io.observe(c); });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") { if (e.key === "Escape") e.target.blur(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "j") goTo(Math.min(active + 1, cards.length - 1));
+    else if (e.key === "k") goTo(Math.max(active - 1, 0));
+    else if (e.key === "x" && active >= 0) toggle(active);
+    else if (e.key === "s") setMode(mode === "split" ? "unified" : "split");
+    else if (e.key === "f" && active >= 0) toggleFull(active);
+    else if (e.key === "c") setF("kind", st.kind === "code" ? "all" : "code");
+    else if (e.key === "o") setF("kind", st.kind === "comment" ? "all" : "comment");
+    else if (e.key === "a") setF("lines", st.lines === "add" ? "all" : "add");
+    else if (e.key === "d") setF("lines", st.lines === "del" ? "all" : "del");
+    else if (e.key === "Escape") clearFilters();
+    else if (e.key === "/") { e.preventDefault(); $("#filter").focus(); }
+    else return;
+  });
+})();
+</script>
+</body>
+</html>
