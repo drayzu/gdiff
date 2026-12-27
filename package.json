@@ -1,0 +1,17 @@
+{
+  "name": "gdiff",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Mira tus cambios de git hechos de luz",
+  "type": "module",
+  "bin": {
+    "gdiff": "src/git-diff-html.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": "github:drayzu/gdiff"
+}

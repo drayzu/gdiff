@@ -1,88 +1,70 @@
-# gdiff
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/cover-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/cover-dark.webp"><source type="image/avif" srcset="media/cover-light.avif"><img src="media/cover-light.webp" width="100%" alt="gdiff. Mira cómo cambió tu código. Cinco líneas rojas se deshacen en puntos de luz y se arman como una sola línea verde."></picture>
+</p>
 
-<p align="center"><img src="media/gdiff.webp" width="100%" alt="La página de gdiff: miles de puntos de luz se reúnen hasta formar los archivos cambiados; después, el código eliminado se deshace en luz y vuelve a armarse como el código nuevo."></p>
-
-Un comando para ver el diff de **cualquier repo git** como una página hecha de luz. Cada carácter de tu código es un punto: lo agregado brilla, lo eliminado cae como brasas, y puedes ver cómo el código de antes se transforma en el de después.
-
-Solo necesita **Node.js 18+** y **git**. No tiene dependencias.
-
-## Instalación
-
-```powershell
-git clone https://github.com/drayzu/gdiff.git
-cd gdiff
-.\install.ps1
+```
+npm install -g github:drayzu/gdiff
 ```
 
-En macOS/Linux:
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/uso-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/uso-dark.webp"><source type="image/avif" srcset="media/uso-light.avif"><img src="media/uso-light.webp" width="100%" alt="Tres comandos. gdiff: lo que acabas de cambiar. gdiff 3: los últimos 3 commits. gdiff rama: lo que agrega tu rama."></picture>
+</p>
 
-```sh
-git clone https://github.com/drayzu/gdiff.git
-cd gdiff && ./install.sh
-```
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/mapa-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/mapa-dark.webp"><source type="image/avif" srcset="media/mapa-light.avif"><img src="media/mapa-light.webp" width="100%" alt="Todo el cambio, de un vistazo. Cada punto es un trozo de tu código; lo que borraste cae."></picture>
+</p>
 
-`install.ps1` agrega la carpeta `bin` del repo al PATH del usuario (en terminales nuevas). `install.sh` crea un symlink en `~/.local/bin`. Como apuntan al repo, para actualizar basta con `git pull`.
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="media/palabra-dark.avif"><source media="(prefers-color-scheme: dark)" srcset="media/palabra-dark.webp"><source type="image/avif" srcset="media/palabra-light.avif"><img src="media/palabra-light.webp" width="100%" alt="Palabra por palabra. Solo brilla lo que de verdad cambió."></picture>
+</p>
 
-Para desinstalar en Windows: `.\install.ps1 -Uninstall`.
+<br>
 
-## Uso
+<details>
+<summary><sub>Teclas</sub></summary>
+<br>
 
-Dentro de cualquier repo:
-
-| Comando | Qué muestra |
+| | |
 |---|---|
-| `gdiff` | Cambios sin commitear (staged + unstaged) respecto de HEAD, más archivos nuevos sin seguimiento |
-| `gdiff --staged` | Solo lo que está en staging |
-| `gdiff main...HEAD` | Lo que tu rama agrega respecto de `main` (como un PR) |
-| `gdiff main` | Working tree respecto de `main` |
-| `gdiff HEAD~3 HEAD` | Un rango de commits |
-| `gdiff -- src/` | Solo ciertas rutas |
-| `gdiff -w` | Cualquier otra opción se pasa a `git diff` |
+| `b` | del antes al después |
+| `n` `p` | cambio siguiente, anterior |
+| `j` `k` | archivo siguiente, anterior |
+| `v` | visto, y al siguiente |
+| `s` `f` | lado a lado, archivo completo |
+| `a` `d` | solo agregado, solo eliminado |
+| `c` `o` | solo código, solo comentarios |
+| `/` `t` `?` | buscar, tema, ver todas |
 
-Opciones propias:
+</details>
 
-- `--no-untracked`: no incluir archivos nuevos sin seguimiento.
-- `--no-full`: no incluir el contenido completo de los archivos (HTML más liviano).
-- `-o archivo.html`: dónde guardar el HTML (por defecto, `%TEMP%\gdiff\` o `/tmp/gdiff/`).
-- `--no-open`: no abrir el navegador.
-- `-h`: ayuda.
+<details>
+<summary><sub>Más formas de usarlo</sub></summary>
+<br>
 
-## Qué tiene la página
+Sin instalar: `npx github:drayzu/gdiff`. Necesita Node.js 18 o más nuevo y git.
 
-- **Radiografía del cambio.** La silueta real de cada archivo, dibujada con un punto por carácter. Pasa el puntero para leer una línea; haz clic para ir a ella.
-- **Antes y después.** El código eliminado se deshace en luz, y esa misma luz arma el código nuevo. Con `b` vas y vuelves.
-- **Otras tres vistas.** Unificado, lado a lado y archivo completo, con colores de sintaxis y diferencias marcadas palabra por palabra.
-- **Contexto a pedido.** Las líneas iguales quedan plegadas, y un clic las abre.
-- **Código y comentarios por separado.** Verde y rojo son código; azul y ámbar, comentarios. Se pueden filtrar.
-- **Revisión con avance.** Marca archivos como vistos: se recuerda, y si el archivo cambia vuelve a quedar pendiente.
-- **Copiar la ubicación.** Un clic en el número de línea copia `ruta:línea`.
+`gdiff` acepta lo mismo que `git diff`: `gdiff main`, `gdiff --staged`, `gdiff HEAD~5 HEAD~2`, `gdiff -- src/`. Si no hay cambios pendientes, muestra el último commit.
 
-Tema claro y oscuro, funciona en el celular y respeta la opción de reducir movimiento. Los lockfiles, archivos eliminados y diffs muy grandes parten cerrados.
-
-| Tecla | Acción |
+| | |
 |---|---|
-| `n` / `p` | Cambio siguiente o anterior |
-| `j` / `k` | Archivo siguiente o anterior |
-| `v` | Marcar como visto y seguir |
-| `b` | Pasar del antes al después |
-| `s` / `f` | Lado a lado / archivo completo |
-| `a` / `d` | Solo agregado / solo eliminado |
-| `c` / `o` | Solo código / solo comentarios |
-| `x` | Abrir o cerrar el archivo |
-| `/` | Buscar archivo |
-| `t` | Tema claro u oscuro |
-| `Esc` | Quitar filtros |
-| `?` | Ver los atajos |
+| `-o archivo.html` | dónde guardar la página |
+| `--no-open` | no abrir el navegador |
+| `--no-untracked` | sin los archivos nuevos |
+| `--no-full` | página más liviana, sin los archivos completos |
 
-## Detección de comentarios
+Para quitarlo: `npm uninstall -g gdiff`. Si clonaste el repo, `install.ps1` e `install.sh` siguen funcionando.
 
-Es heurística, por extensión: `//` y `/* */` (JS/TS, Java, C, C#, Go, Rust, CSS…), `#` (Python, shell, YAML, TOML, `.env`, Dockerfile…), docstrings de Python, `--` (SQL, Lua), `<!-- -->` (HTML, XML, Markdown, Vue, Svelte), `<# #>` en PowerShell, `REM`/`::` en `.bat`, entre otros. Una línea con código y un comentario al final cuenta como código.
+</details>
 
-## Estructura
+<details>
+<summary><sub>Cómo está hecho</sub></summary>
+<br>
 
-```
-bin/gdiff.cmd                     lanzador Windows
-bin/gdiff                         lanzador sh (Git Bash, macOS, Linux)
-src/git-diff-html.mjs             lee git diff, clasifica líneas y genera el HTML
-src/git-diff-html.template.html   la página (CSS, JS y WebGL, sin dependencias)
-```
+- Un solo HTML que se abre sin servidor ni conexión. Sin dependencias: Node.js lee `git diff` y la página es CSS, JavaScript y WebGL escritos a mano.
+- El mapa pone un punto por carácter, hasta unos 150 000. Lo eliminado se desprende como brasas y el puntero agita la luz. Sin WebGL, se dibuja con trazos.
+- En «Antes y después», cada carácter que se va suelta tres puntos, que cambian de color en el aire y arman el código nuevo.
+- Las líneas se emparejan por parecido y se comparan palabra por palabra. Verde y rojo son código; azul y ámbar, comentarios, que se detectan por el tipo de archivo.
+- Tema claro y oscuro. Respeta la opción de reducir movimiento.
+- `src/git-diff-html.mjs` lee el diff y genera la página; `src/git-diff-html.template.html` es la página.
+
+</details>

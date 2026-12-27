@@ -1,19 +1,20 @@
 #!/usr/bin/env node
-// gdiff — genera un HTML visual del diff de cualquier repo git y lo abre en el navegador.
-// Uso: gdiff [opciones] [argumentos de git diff]
-//   gdiff                 cambios sin commitear (staged + unstaged) vs HEAD + archivos nuevos
-//   gdiff --staged        solo lo que está en staging
-//   gdiff main            working tree vs main
-//   gdiff main...HEAD     lo que tu rama agrega respecto de main (como un PR)
-//   gdiff HEAD~3 HEAD     rango de commits
-//   gdiff -- src/         limitar a rutas
-// Opciones propias:
-//   --no-untracked        no incluir archivos nuevos sin seguimiento
-//   -o, --out <archivo>   ruta del HTML (por defecto, carpeta temporal)
-//   --no-open             no abrir el navegador
-//   --no-full             no incluir el contenido completo de los archivos (HTML más liviano)
-//   -h, --help            esta ayuda
-// Cualquier otra opción (-w, -U10, --stat no, etc.) se pasa a git diff.
+// gdiff: mira tus cambios de git hechos de luz.
+//
+//   gdiff            lo que cambiaste desde el último commit (si no hay nada, ese commit)
+//   gdiff 3          los últimos 3 commits
+//   gdiff rama       lo que agrega tu rama
+//
+// También acepta lo mismo que git diff:
+//   gdiff main       comparado con main
+//   gdiff --staged   lo que está en staging
+//   gdiff -- src/    solo una carpeta
+//
+// Opciones:
+//   -o archivo.html  dónde guardar la página
+//   --no-open        no abrir el navegador
+//   --no-untracked   sin los archivos nuevos
+//   --no-full        página más liviana, sin los archivos completos
 
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -29,7 +30,7 @@ let includeUntracked = true;
 let outFile = null;
 let openBrowser = true;
 let includeFull = true;
-const gitArgs = [];
+let gitArgs = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === "-h" || a === "--help") {
@@ -67,11 +68,48 @@ try {
   hasHead = false;
 }
 
-const dashdash = gitArgs.indexOf("--");
-const optsPart = dashdash >= 0 ? gitArgs.slice(0, dashdash) : gitArgs;
-const positional = optsPart.filter((a) => !a.startsWith("-"));
+const resolves = (ref) => { try { git(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], { quiet: true }); return true; } catch { return false; } };
+const plural = (n, a, b) => (n === 1 ? a : b);
+const subject = (ref) => git(["log", "-1", "--format=%s", ref], { quiet: true }).trim();
+// los últimos n commits, o todos si la historia es más corta
+const lastCommits = (n) => {
+  const total = +git(["rev-list", "--count", "--first-parent", "HEAD"], { quiet: true });
+  return { args: [n >= total ? EMPTY_TREE : "HEAD~" + n, "HEAD"], n: Math.min(n, total) };
+};
+let label = null;
+
+// ---------- atajos ----------
+// si existe una rama o tag con ese nombre, gana la rama
+const first = gitArgs[0];
+if (hasHead && /^[1-9]\d{0,3}$/.test(first || "") && !resolves(first)) {
+  const c = lastCommits(+first);
+  gitArgs = [...c.args, ...gitArgs.slice(1)];
+  label = c.n === 1 ? "Último commit: " + subject("HEAD") : `Últimos ${c.n} commits`;
+} else if (hasHead && first === "rama" && !resolves("rama")) {
+  let head = "";
+  try { head = git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { quiet: true }).trim(); } catch {}
+  const base = [head.replace(/^origin\//, ""), head, "main", "master", "develop"].find((b) => b && resolves(b));
+  if (!base) { console.error("gdiff: no encontré la rama principal. Prueba con: gdiff <rama>...HEAD"); process.exit(1); }
+  gitArgs = [base + "...HEAD", ...gitArgs.slice(1)];
+  label = "Lo que agrega tu rama respecto de " + base;
+}
+
+let dashdash = gitArgs.indexOf("--");
+let optsPart = dashdash >= 0 ? gitArgs.slice(0, dashdash) : gitArgs;
+let positional = optsPart.filter((a) => !a.startsWith("-"));
 const isStaged = optsPart.includes("--staged") || optsPart.includes("--cached");
-const defaultMode = positional.length === 0 && !isStaged;
+let defaultMode = positional.length === 0 && !isStaged;
+
+// sin nada pendiente, una página vacía no sirve: se muestra el último commit
+if (defaultMode && hasHead && gitArgs.length === 0) {
+  let pending = true;
+  try { pending = git(["status", "--porcelain", includeUntracked ? "--untracked-files=normal" : "--untracked-files=no"], { quiet: true }).trim() !== ""; } catch {}
+  if (!pending) {
+    gitArgs = lastCommits(1).args; label = "No hay cambios pendientes. Último commit: " + subject("HEAD");
+    dashdash = -1; optsPart = gitArgs; positional = gitArgs; defaultMode = false;
+    console.log("gdiff: no hay cambios pendientes, muestro el último commit");
+  }
+}
 
 let diffArgs = [...gitArgs];
 if (defaultMode) {
@@ -80,8 +118,9 @@ if (defaultMode) {
 }
 
 let description;
-if (defaultMode) description = "Cambios sin commitear (staged + unstaged) respecto de HEAD";
-else if (isStaged && positional.length === 0) description = "Cambios en staging respecto de HEAD";
+if (label) description = label;
+else if (defaultMode) description = "Cambios desde el último commit";
+else if (isStaged && positional.length === 0) description = "Cambios en staging";
 else description = "git diff " + gitArgs.join(" ");
 
 let raw;
@@ -96,7 +135,7 @@ try {
     ...diffArgs,
   ]);
 } catch (e) {
-  console.error("gdiff: git diff falló:\n" + (e.stderr || e.message));
+  console.error("gdiff: git no entendió «" + gitArgs.join(" ") + "».\n" + String(e.stderr || e.message).trim() + "\n\nVer ejemplos: gdiff -h");
   process.exit(1);
 }
 
@@ -380,7 +419,7 @@ const tot = files.reduce((a, f) => {
   for (const s of ["add", "del"]) for (const k of ["code", "comment", "blank"]) a[s] += f.stats[s][k];
   return a;
 }, { add: 0, del: 0 });
-console.log(`gdiff: ${files.length} archivo(s), +${tot.add} −${tot.del}  →  ${outFile}`);
+console.log(`gdiff: ${files.length} ${plural(files.length, "archivo", "archivos")}, +${tot.add} −${tot.del}\n${outFile}`);
 
 if (openBrowser) {
   const p = process.platform;
