@@ -276,10 +276,11 @@ const files = raw.trim() ? parseAll(raw) : [];
 
 // ---------- archivos sin seguimiento ----------
 if (defaultMode && includeUntracked) {
-  const pathspec = dashdash >= 0 ? gitArgs.slice(dashdash + 1) : [];
+  // ":/" y --full-name: todo el repo y rutas desde la raíz, aunque se ejecute en una subcarpeta
+  const pathspec = dashdash >= 0 ? gitArgs.slice(dashdash + 1) : [":/"];
   let list = [];
   try {
-    list = git(["ls-files", "--others", "--exclude-standard", "-z", "--", ...pathspec], { quiet: true })
+    list = git(["ls-files", "--others", "--exclude-standard", "--full-name", "-z", "--", ...pathspec], { quiet: true })
       .split("\0").filter(Boolean);
   } catch {}
   for (const rel of list) {

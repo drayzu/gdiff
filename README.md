@@ -1,6 +1,8 @@
 # gdiff
 
-Un comando para ver el diff de **cualquier repo git** como una página HTML clara y visual. Distingue código, comentarios y líneas en blanco, tanto agregadas como eliminadas, y permite ver cada archivo completo tal como queda.
+<p align="center"><img src="media/gdiff.webp" width="100%" alt="La página de gdiff: miles de puntos de luz se reúnen hasta formar los archivos cambiados; después, el código eliminado se deshace en luz y vuelve a armarse como el código nuevo."></p>
+
+Un comando para ver el diff de **cualquier repo git** como una página hecha de luz. Cada carácter de tu código es un punto: lo agregado brilla, lo eliminado cae como brasas, y puedes ver cómo el código de antes se transforma en el de después.
 
 Solo necesita **Node.js 18+** y **git**. No tiene dependencias.
 
@@ -45,15 +47,32 @@ Opciones propias:
 - `--no-open`: no abrir el navegador.
 - `-h`: ayuda.
 
-## Qué tiene el HTML
+## Qué tiene la página
 
-- **Resumen:** archivos por estado, líneas agregadas/eliminadas separadas en código, comentarios y blancos, balance neto y una barra de proporciones.
-- **Colores por tipo de línea:** código agregado (verde), comentario agregado (azul), código eliminado (rojo), comentario eliminado (naranja), blancos marcados aparte. En líneas modificadas se resalta solo el tramo que cambió.
-- **Vistas:** unificada, lado a lado y **archivo completo** (el archivo tal como queda, con lo agregado resaltado y marcadores clicables donde se eliminaron líneas). También hay un botón 📄 Completo por archivo.
-- **Filtros:** líneas (todas / agregadas / eliminadas), tipo (todo / código / comentarios), y mostrar contexto, blancos y etiquetas. Los filtros activos aparecen como chips con ✕ y se recuerdan entre usos.
-- **Panel lateral:** lista de archivos con conteos y minibarra, filtrable.
-- **Atajos:** `j`/`k` archivo siguiente/anterior · `x` colapsar · `s` vista · `f` archivo completo · `a`/`d` agregadas/eliminadas · `c`/`o` código/comentarios · `Esc` limpiar filtros · `/` buscar.
-- Tema claro/oscuro. Los lockfiles, archivos eliminados y diffs muy grandes parten colapsados.
+- **Radiografía del cambio.** La silueta real de cada archivo, dibujada con un punto por carácter. Pasa el puntero para leer una línea; haz clic para ir a ella.
+- **Antes y después.** El código eliminado se deshace en luz, y esa misma luz arma el código nuevo. Con `b` vas y vuelves.
+- **Otras tres vistas.** Unificado, lado a lado y archivo completo, con colores de sintaxis y diferencias marcadas palabra por palabra.
+- **Contexto a pedido.** Las líneas iguales quedan plegadas, y un clic las abre.
+- **Código y comentarios por separado.** Verde y rojo son código; azul y ámbar, comentarios. Se pueden filtrar.
+- **Revisión con avance.** Marca archivos como vistos: se recuerda, y si el archivo cambia vuelve a quedar pendiente.
+- **Copiar la ubicación.** Un clic en el número de línea copia `ruta:línea`.
+
+Tema claro y oscuro, funciona en el celular y respeta la opción de reducir movimiento. Los lockfiles, archivos eliminados y diffs muy grandes parten cerrados.
+
+| Tecla | Acción |
+|---|---|
+| `n` / `p` | Cambio siguiente o anterior |
+| `j` / `k` | Archivo siguiente o anterior |
+| `v` | Marcar como visto y seguir |
+| `b` | Pasar del antes al después |
+| `s` / `f` | Lado a lado / archivo completo |
+| `a` / `d` | Solo agregado / solo eliminado |
+| `c` / `o` | Solo código / solo comentarios |
+| `x` | Abrir o cerrar el archivo |
+| `/` | Buscar archivo |
+| `t` | Tema claro u oscuro |
+| `Esc` | Quitar filtros |
+| `?` | Ver los atajos |
 
 ## Detección de comentarios
 
@@ -65,5 +84,5 @@ Es heurística, por extensión: `//` y `/* */` (JS/TS, Java, C, C#, Go, Rust, CS
 bin/gdiff.cmd                     lanzador Windows
 bin/gdiff                         lanzador sh (Git Bash, macOS, Linux)
 src/git-diff-html.mjs             lee git diff, clasifica líneas y genera el HTML
-src/git-diff-html.template.html   la página (CSS + JS, sin dependencias)
+src/git-diff-html.template.html   la página (CSS, JS y WebGL, sin dependencias)
 ```

@@ -4,617 +4,1035 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%2312181c'/%3E%3Cpath d='M3 5h7M3 8h4' stroke='%23f2707a' stroke-width='1.8'/%3E%3Cpath d='M6 11h7' stroke='%234fc98a' stroke-width='1.8'/%3E%3C/svg%3E">
+<script>
+  // antes de pintar, para que no parpadee
+  (() => {
+    let t = null;
+    try { t = JSON.parse(localStorage.getItem("gdiff.theme")); } catch {}
+    document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  })();
+</script>
 <style>
+/* La interfaz no tiene color propio: verde, azul, rojo y ámbar solo significan cambios. */
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --panel2: #f0f2f5; --border: #dde1e6; --text: #1d2228; --muted: #69727d;
-  --add-code-bg: #dcf7e3; --add-code-fg: #116329; --add-code-hl: #a6ecb9; --add-code-bar: #2da44e;
-  --add-com-bg: #dcecff; --add-com-fg: #0b4fa8; --add-com-hl: #a9cdfb; --add-com-bar: #3b82f6;
-  --del-code-bg: #ffe3e3; --del-code-fg: #a40e26; --del-code-hl: #ffb3b8; --del-code-bar: #e5484d;
-  --del-com-bg: #fff0d9; --del-com-fg: #8a4b00; --del-com-hl: #ffd08a; --del-com-bar: #f59e0b;
-  --blank-bg: #eef0f3; --blank-bar: #b4bcc6;
-  --hunk-bg: #eef2fb; --hunk-fg: #4b5b7c;
-  --accent: #5b5bd6;
-  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+  --bg: #f3f6f5; --panel: #ffffff; --panel2: #e9eeec; --line: #d6dedb; --text: #17201f; --muted: #586665;
+  --add: #178a50; --add-bg: #e0f5e9; --add-hl: #a9e4c3;
+  --adc: #2468c9; --adc-bg: #e2eefd; --adc-hl: #b3d2fa;
+  --del: #cc3345; --del-bg: #fde8ea; --del-hl: #f9bcc3;
+  --dec: #9a6200; --dec-bg: #fcf0d8; --dec-hl: #f3d590;
+  --s-kw: #6b45b8; --s-str: #7a581c; --s-num: #a3472f; --s-fn: #0f6a80; --s-type: #1c6b57; --s-prop: #2f558f;
+  --map-ctx: rgba(23, 32, 31, .17);
+  --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --tb: 56px;
 }
 :root[data-theme="dark"] {
-  --bg: #0f1216; --panel: #161a20; --panel2: #1c2129; --border: #2a313b; --text: #e3e7ec; --muted: #8b95a3;
-  --add-code-bg: #12321e; --add-code-fg: #7ee2a0; --add-code-hl: #1d5a33; --add-code-bar: #3fb950;
-  --add-com-bg: #12294a; --add-com-fg: #8cc0ff; --add-com-hl: #1e4580; --add-com-bar: #4c8dff;
-  --del-code-bg: #3a1619; --del-code-fg: #ff9a9f; --del-code-hl: #6b232a; --del-code-bar: #f85149;
-  --del-com-bg: #3a2810; --del-com-fg: #ffc16b; --del-com-hl: #6a4612; --del-com-bar: #e3a008;
-  --blank-bg: #1b1f26; --blank-bar: #4b5563;
-  --hunk-bg: #1a2133; --hunk-fg: #94a6cc;
-  --accent: #8b8bf5;
+  color-scheme: dark;
+  --bg: #090d11; --panel: #0f151a; --panel2: #1a2229; --line: #222d35; --text: #e4ebe8; --muted: #93a2a6;
+  --add: #4fc98a; --add-bg: #17332a; --add-hl: #24624a;
+  --adc: #6fb0ff; --adc-bg: #182f49; --adc-hl: #285181;
+  --del: #f57f88; --del-bg: #3a2027; --del-hl: #76333f;
+  --dec: #e9b04d; --dec-bg: #372c1a; --dec-hl: #6b5122;
+  --s-kw: #bcaaf2; --s-str: #d8c39c; --s-num: #e6ab96; --s-fn: #8dcada; --s-type: #9bd0c0; --s-prop: #a9c3e8;
+  --map-ctx: rgba(228, 235, 232, .17);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+[hidden] { display: none !important; }
+html { scrollbar-color: var(--line) transparent; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
 button, input { font: inherit; color: inherit; }
-.layout { display: grid; grid-template-columns: 320px 1fr; min-height: 100vh; }
-aside { position: sticky; top: 0; height: 100vh; overflow: auto; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
-main { min-width: 0; padding: 20px 24px 80px; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.layout { display: grid; grid-template-columns: 288px minmax(0, 1fr); min-height: 100vh; }
+.plus { color: var(--add); } .minus { color: var(--del); }
 
-/* ---- sidebar ---- */
-.brand { padding: 16px 16px 10px; border-bottom: 1px solid var(--border); }
-.brand h1 { font-size: 16px; margin: 0 0 2px; word-break: break-all; }
-.brand .sub { color: var(--muted); font-size: 12px; }
-.brand .branch { display: inline-block; margin-top: 6px; font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--border); }
-.search { padding: 10px 12px; border-bottom: 1px solid var(--border); }
-.search input { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); outline: none; }
-.search input:focus { border-color: var(--accent); }
-.filelist { list-style: none; margin: 0; padding: 6px; overflow: auto; flex: 1; }
-.filelist li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 7px; cursor: pointer; }
-.filelist li:hover { background: var(--panel2); }
-.filelist li.active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.filelist .fname { min-width: 0; }
-.filelist .fname b { display: block; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.filelist .fname span { display: block; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
-.filelist .nums { font-family: var(--mono); font-size: 11px; text-align: right; white-space: nowrap; }
-.filelist .minibar { grid-column: 2 / 4; height: 4px; }
-.plus { color: var(--add-code-bar); } .minus { color: var(--del-code-bar); }
-.badge { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font: 700 11px var(--mono); color: #fff; }
-.badge.A, .badge.U { background: #2da44e; } .badge.M { background: #d29922; } .badge.D { background: #e5484d; } .badge.R, .badge.C { background: #8250df; }
-.sidefoot { padding: 10px 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
-kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; background: var(--panel2); }
+/* ---- lateral ---- */
+aside { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+.brand { padding: 20px 20px 14px; }
+.brand h1 { font-size: 17px; line-height: 1.3; font-weight: 650; margin: 0; overflow-wrap: anywhere; }
+.brand .branch { font: 12.5px var(--mono); margin-top: 4px; overflow-wrap: anywhere; }
+.brand .head { color: var(--muted); font-size: 12.5px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.search { padding: 0 14px 10px; }
+.search input { width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+.search input::placeholder { color: var(--muted); opacity: 1; }
+#filelist { flex: 1; overflow: auto; padding: 0 8px 12px; scrollbar-width: thin; }
+.dir { font-size: 12px; color: var(--muted); padding: 12px 12px 3px; overflow-wrap: anywhere; }
+.item { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; padding: 5px 12px; border: 0; border-radius: 7px; background: none; text-align: left; }
+.item:hover { background: var(--panel2); }
+.item.active { background: var(--panel2); box-shadow: inset 2px 0 var(--text); }
+.item .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .nums { font: 12px var(--mono); }
+.item.seen .nm, .item.seen .nums { opacity: .5; }
+.st { font: 700 12px var(--mono); color: var(--muted); }
+.st.A, .st.U { color: var(--add); } .st.D { color: var(--del); }
+.progress { padding: 12px 20px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.progress i { display: block; height: 3px; border-radius: 2px; margin-top: 8px; background: var(--panel2); overflow: hidden; }
+.progress i::after { content: ""; display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--text); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
 
-/* ---- resumen ---- */
-.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
-.card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-.card .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.card .split { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
-.card .split i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.desc { color: var(--muted); margin: 0 0 14px; font-size: 13px; }
-.desc code { font-family: var(--mono); background: var(--panel2); padding: 1px 6px; border-radius: 5px; color: var(--text); }
-.bigbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--panel2); margin: 4px 0 6px; }
-.bigbar span, .minibar span { display: block; height: 100%; }
-.minibar { display: flex; border-radius: 3px; overflow: hidden; background: var(--panel2); }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-bottom: 18px; }
-.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.s-add-code { background: var(--add-code-bar); } .s-add-comment { background: var(--add-com-bar); } .s-add-blank { background: color-mix(in srgb, var(--add-code-bar) 35%, var(--blank-bar)); }
-.s-del-code { background: var(--del-code-bar); } .s-del-comment { background: var(--del-com-bar); } .s-del-blank { background: color-mix(in srgb, var(--del-code-bar) 35%, var(--blank-bar)); }
+/* ---- encabezado ---- */
+main { min-width: 0; padding: 30px 32px 45vh; overflow-x: clip; }
+.lead { font-size: clamp(24px, 3vw, 38px); line-height: 1.15; font-weight: 650; letter-spacing: -.02em; margin: 0; text-wrap: balance; font-variant-numeric: tabular-nums; }
+.desc { color: var(--muted); margin: 10px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.map { position: relative; margin: 26px 0 0; }
+.map canvas { display: block; width: 100%; cursor: pointer; position: relative; }
+.map #luz { position: absolute; left: -32px; top: -30px; width: calc(100% + 64px); height: calc(100% + 30px); pointer-events: none; }
+.tip { position: absolute; z-index: 9; pointer-events: none; max-width: min(520px, 90%); padding: 8px 11px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 12.5px; }
+.tip code { display: block; font: 12px var(--mono); margin-top: 3px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 14px 0 20px -8px; }
+.legend button { display: inline-flex; align-items: center; gap: 7px; padding: 4px 9px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 13px; }
+.legend button:hover { background: var(--panel2); color: var(--text); }
+.legend b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.legend i { width: 14px; height: 4px; border-radius: 2px; }
 
-/* ---- toolbar ---- */
-.toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; margin-bottom: 8px; background: var(--bg); border-bottom: 1px solid var(--border); }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--panel); }
-.seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; }
-.seg button.on { background: var(--accent); color: #fff; }
-.grp { display: inline-flex; align-items: center; gap: 6px; }
-.glabel { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.seg button.on.v-add { background: var(--add-code-bar); } .seg button.on.v-del { background: var(--del-code-bar); } .seg button.on.v-com { background: var(--add-com-bar); }
-.pill { padding: 5px 11px; border-radius: 99px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; color: var(--muted); }
-.pill.on { color: var(--text); border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
-.pill.on::before { content: "✓ "; color: var(--accent); font-weight: 700; }
-.pill:hover { border-color: var(--accent); }
-.status { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-height: 24px; }
-.status .fchip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--text); }
-.status .fchip button { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 0 4px; font-size: 13px; line-height: 1; border-radius: 99px; }
-.status .fchip button:hover { color: var(--text); background: var(--panel2); }
-.status .clear { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 2px 6px; text-decoration: underline; }
-.status b { color: var(--text); font-weight: 600; }
-.tog { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; user-select: none; }
-.tog input { accent-color: var(--accent); margin: 0; }
-.btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; }
-.btn:hover, .tog:hover { border-color: var(--accent); }
-.spacer { flex: 1; }
+/* ---- controles ---- */
+.toolbar { position: sticky; top: 0; z-index: 6; margin: 0 -32px; padding: 10px 32px; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-bottom: 1px solid var(--line); }
+.seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--panel2); }
+.seg button { border: 0; background: none; padding: 4px 11px; border-radius: 7px; color: var(--muted); white-space: nowrap; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .16); }
+.seg.strong button.on { background: var(--text); color: var(--bg); }
+.btn { padding: 5px 11px; border: 1px solid var(--line); border-radius: 8px; background: none; }
+.btn:hover, .btn[aria-expanded="true"] { background: var(--panel2); }
+.push { margin-left: auto; display: flex; gap: 6px; }
+.menu { position: relative; }
+.pop { position: absolute; right: 0; top: calc(100% + 6px); width: 272px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 12px 32px rgba(0, 0, 0, .22); }
+.pop label, .pop button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 7px; background: none; cursor: pointer; text-align: left; }
+.pop label:hover, .pop button:hover { background: var(--panel2); }
+.pop input { accent-color: var(--text); margin: 0; }
+.pop hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.pop kbd { margin-left: auto; }
+#status { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+#status button { border: 0; background: none; padding: 0; margin-left: 8px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+kbd { font: 12px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; }
 
 /* ---- archivos ---- */
-.file { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; margin: 14px 0; overflow: clip; scroll-margin-top: calc(var(--tb, 52px) + 8px); }
-.fhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel2); border-bottom: 1px solid var(--border); cursor: pointer; position: sticky; top: var(--tb, 52px); z-index: 3; }
+.file { margin: 22px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: clip; }
+.fhead { position: sticky; top: var(--tb); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 7px 10px 7px 6px; background: var(--panel); border-bottom: 1px solid var(--line); cursor: pointer; }
 .file.collapsed .fhead { border-bottom: 0; }
-.fhead .chev { width: 14px; transition: transform .15s; color: var(--muted); }
-.file.collapsed .chev { transform: rotate(-90deg); }
-.fhead .path { font: 600 13px var(--mono); word-break: break-all; }
-.fhead .path .old { color: var(--muted); text-decoration: line-through; font-weight: 400; }
-.fhead .lang { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 0 5px; }
-.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
-.chip { font: 11px var(--mono); padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
-.chip.add-code { background: var(--add-code-bg); color: var(--add-code-fg); }
-.chip.add-comment { background: var(--add-com-bg); color: var(--add-com-fg); }
-.chip.del-code { background: var(--del-code-bg); color: var(--del-code-fg); }
-.chip.del-comment { background: var(--del-com-bg); color: var(--del-com-fg); }
-.chip.blank { background: var(--blank-bg); color: var(--muted); }
-.fhead .minibar { width: 90px; height: 6px; }
-.note { padding: 12px 16px; color: var(--muted); font-style: italic; }
 .file.collapsed .fbody { display: none; }
+.chev { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--muted); }
+.chev svg { transition: transform .18s; } .collapsed .chev svg { transform: rotate(-90deg); }
+.path { font: 13px var(--mono); overflow-wrap: anywhere; margin-left: -6px; }
+.path span { color: var(--muted); } .path b { font-weight: 650; } .path s { color: var(--muted); }
+.state { font-size: 12.5px; color: var(--muted); }
+.fcount { font: 12.5px var(--mono); margin-left: auto; white-space: nowrap; }
+.fbtn { padding: 3px 10px; border: 1px solid var(--line); border-radius: 7px; background: none; font-size: 13px; }
+.fbtn:hover { background: var(--panel2); }
+.fbtn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.file.seen:not(:hover) .fhead { opacity: .62; }
 .fbody { overflow-x: auto; }
+.note { padding: 14px 16px; color: var(--muted); }
 
-table.diff { width: 100%; border-collapse: collapse; font: 12.5px/1.55 var(--mono); tab-size: 4; }
-table.diff td { padding: 0 8px; vertical-align: top; }
-td.num { width: 1%; min-width: 46px; text-align: right; color: var(--muted); opacity: .75; user-select: none; white-space: nowrap; }
-td.sg { width: 1%; padding: 0 4px; user-select: none; text-align: center; font-weight: 700; }
-td.code { white-space: pre-wrap; word-break: break-word; }
-td.tag { width: 1%; padding: 0 6px; user-select: none; white-space: nowrap; }
-td.tag span { font: 10px system-ui, sans-serif; padding: 0 5px; border-radius: 4px; opacity: .85; }
-tr.hunk td { background: var(--hunk-bg); color: var(--hunk-fg); padding: 3px 8px; font-size: 12px; }
-tr.hunk td .ctxname { opacity: .7; margin-left: 10px; }
-tr.expand td { text-align: center; color: var(--muted); font-size: 11px; padding: 2px; background: var(--hunk-bg); }
+/* ---- código ---- */
+.diff { width: 100%; border-collapse: collapse; font: 13px/1.6 var(--mono); font-variant-ligatures: none; tab-size: 4; }
+.diff td { padding: 0 8px; vertical-align: top; }
+td.num { width: 1%; min-width: 46px; text-align: right; color: var(--muted); white-space: nowrap; user-select: none; cursor: copy; font-size: 12px; line-height: 20.8px; }
+td.num:hover { color: var(--text); }
+td.sg { width: 1%; padding: 0 2px 0 6px; user-select: none; }
+td.code { white-space: pre-wrap; overflow-wrap: anywhere; }
+body.nowrap td.code { white-space: pre; }
+.tag { user-select: none; font: 11px var(--sans); opacity: .85; margin-left: 12px; }
+body.no-tags .tag { display: none; }
 
-.c-add-code { background: var(--add-code-bg); } .c-add-code td.sg, .c-add-code .tag span { color: var(--add-code-fg); }
-.c-add-comment { background: var(--add-com-bg); color: var(--add-com-fg); } .c-add-comment td.code { font-style: italic; }
-.c-del-code { background: var(--del-code-bg); } .c-del-code td.sg { color: var(--del-code-fg); }
-.c-del-comment { background: var(--del-com-bg); color: var(--del-com-fg); } .c-del-comment td.code { font-style: italic; }
-.c-add-blank { background: color-mix(in srgb, var(--add-code-bg) 45%, var(--blank-bg)); }
-.c-del-blank { background: color-mix(in srgb, var(--del-code-bg) 45%, var(--blank-bg)); }
-.c-add-blank td.code::after, .c-del-blank td.code::after { content: "⏎ línea en blanco"; color: var(--muted); font-size: 10px; font-style: italic; opacity: .6; font-family: system-ui, sans-serif; }
-.tag .t-comment { background: var(--add-com-bar); color: #fff; }
-.c-del-comment .tag .t-comment { background: var(--del-com-bar); }
-.c-ctx td.code { color: color-mix(in srgb, var(--text) 80%, transparent); }
-.c-ctx.k-comment td.code { color: var(--muted); font-style: italic; }
-td.empty { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--panel2) 6px 7px); }
-mark { background: transparent; color: inherit; border-radius: 3px; }
-.c-add-code mark { background: var(--add-code-hl); } .c-add-comment mark { background: var(--add-com-hl); }
-.c-del-code mark { background: var(--del-code-hl); } .c-del-comment mark { background: var(--del-com-hl); }
-mark.ws { outline: 1px dashed currentColor; }
-.noeol { color: var(--del-code-bar); font-size: 10px; margin-left: 6px; font-family: system-ui; }
+.ac { background: var(--add-bg); --hl: var(--add-hl); --bar: var(--add); }
+.am { background: var(--adc-bg); --hl: var(--adc-hl); --bar: var(--adc); }
+.ab { background: color-mix(in srgb, var(--add-bg) 60%, transparent); --bar: var(--add); }
+.dc { background: var(--del-bg); --hl: var(--del-hl); --bar: var(--del); }
+.dm { background: var(--dec-bg); --hl: var(--dec-hl); --bar: var(--dec); }
+.db { background: color-mix(in srgb, var(--del-bg) 60%, transparent); --bar: var(--del); }
+td.sg { color: var(--bar); }
+td.num.edge { box-shadow: inset 3px 0 var(--bar, transparent); }
+td.am, .ln.am { color: var(--adc); } td.dm, .ln.dm { color: var(--dec); }
+td.am.num, td.dm.num { color: var(--muted); }
+.cm { color: var(--muted); font-style: italic; }
+td.am.code, td.dm.code { font-style: italic; }
+/* un archivo nuevo es verde entero: basta con el borde */
+.isnew .ac, .isnew .ab { background: color-mix(in srgb, var(--add-bg) 38%, transparent); }
+.isnew .am { background: color-mix(in srgb, var(--adc-bg) 45%, transparent); }
+mark { background: var(--hl); color: inherit; border-radius: 3px; }
+.kw { color: var(--s-kw); } .str { color: var(--s-str); } .nu { color: var(--s-num); } .fn { color: var(--s-fn); } .ty { color: var(--s-type); } .pr { color: var(--s-prop); } .hd { font-weight: 700; }
+.eol { font: 11px var(--sans); color: var(--muted); margin-left: 10px; user-select: none; }
 
-/* archivo completo */
-.fullbtn { margin-left: 4px; padding: 2px 9px; font-size: 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; }
-.fullbtn:hover { border-color: var(--accent); }
-.fullbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-tr.delmark td { padding-top: 1px; padding-bottom: 1px; }
-tr.delmark td.code { cursor: pointer; font: italic 11px system-ui, sans-serif; color: var(--del-code-fg); background: color-mix(in srgb, var(--del-code-bg) 55%, transparent); }
-tr.delmark td.code:hover { text-decoration: underline; }
-tr.delmark td.sg { color: var(--del-code-fg); background: color-mix(in srgb, var(--del-code-bg) 55%, transparent); }
-table.full tr.delrow.fold { display: none; }
-.fullinfo { padding: 6px 14px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.gap td { padding: 0; max-width: 0; background: var(--bg); }
+.gap button, .gap div { display: flex; gap: 14px; width: 100%; padding: 4px 16px; border: 0; background: none; text-align: left; font: 12.5px/1.6 var(--sans); color: var(--muted); }
+.gap button:hover { color: var(--text); background: var(--panel2); }
+.gap code { font: 12px/1.7 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.split { table-layout: fixed; min-width: 720px; }
+.split td.num { width: 52px; } .split td.sg { width: 20px; }
+.split td.r.num { border-left: 1px solid var(--line); }
+.split td.void { background: color-mix(in srgb, var(--bg) 65%, transparent); }
+.delmark button { border: 0; background: none; padding: 0; font: 12.5px var(--sans); color: var(--del); }
+.delmark button:hover { text-decoration: underline; }
+.fold { display: none; }
+.flash td, .flash.row { animation: flash 1.2s ease-out; }
+@keyframes flash { from { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--text) 22%, transparent); } }
 
-/* split */
-table.split td.code { width: 50%; }
-table.split td.l-side + td.num { border-left: 1px solid var(--border); }
+/* ---- antes y después ---- */
+.morph { display: block; padding: 8px 0; contain: layout style; }
+.row { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .5s cubic-bezier(.3, .9, .3, 1), opacity .4s, transform .5s cubic-bezier(.3, .9, .3, 1); transition-delay: calc(var(--i, 0) * 28ms); }
+.row > div { min-height: 0; overflow: hidden; display: grid; grid-template-columns: 58px minmax(0, 1fr); box-shadow: inset 3px 0 var(--bar, transparent); }
+.row u { text-decoration: none; text-align: right; color: var(--muted); font-size: 12px; line-height: 20.8px; padding-right: 14px; user-select: none; }
+.row p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 12px; min-height: 1.6em; }
+body:not(.before) .row.del, body.before .row.add { grid-template-rows: 0fr; opacity: 0; }
+body:not(.before) .row.del { transform: translateX(-14px); }
+body.before .row.add { transform: translateX(14px); }
+.row.am p, .row.dm p { font-style: italic; }
+body.before .row .n, body:not(.before) .row .o { display: none; }
+/* mientras la luz vuela, el texto que llega espera a que ella lo arme */
+body.flying .row { transform: none !important; transition-delay: 0s; }
+body.flying:not(.before) .row.del, body.flying.before .row.add { transition: grid-template-rows .6s .12s cubic-bezier(.5, 0, .2, 1), opacity .16s; }
+body.flying:not(.before) .row.add, body.flying.before .row.del { transition: grid-template-rows .6s .12s cubic-bezier(.5, 0, .2, 1), opacity .4s .72s; }
+body.still .row, body.flying .row:not(.v) { transition: none !important; }
+#vuelo { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 5; pointer-events: none; }
+.morph .gap { margin: 6px 0; background: var(--bg); }
 
-/* filtros globales */
-body.hide-comments tr.only-comment, body.hide-blank tr.only-blank, body.only-changes tr.c-ctx { display: none; }
-body.only-add table.diff tr:not(.has-add), body.only-add .file.no-add, body.only-add #filelist li.no-add,
-body.only-del table.diff tr:not(.has-del), body.only-del .file.no-del, body.only-del #filelist li.no-del { display: none !important; }
-body.only-add table.split td[class*="c-del-"], body.only-del table.split td[class*="c-add-"] { opacity: .25; }
-body.only-add table.unified tr[class*="c-del-"], body.only-del table.unified tr[class*="c-add-"] { display: none !important; }
-body.only-comments table.diff tr:not(.has-comment), body.only-comments .file.no-comments, body.only-comments #filelist li.no-comments { display: none !important; }
-body.no-tags td.tag { display: none; }
-.empty-state { text-align: center; padding: 80px 20px; color: var(--muted); }
-.empty-state div { font-size: 46px; }
-@media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } aside { position: static; height: auto; max-height: 40vh; } .summary { grid-template-columns: repeat(2, 1fr); } }
+/* ---- filtros de línea ---- */
+body.f-add .ln:not(.a), body.f-del .ln:not(.d), body.f-com .ln:not(.hc), body.f-code .ln.oc, body.f-noblank .ln.ob, body.f-noctx .ln.cx { display: none; }
+body.f-add .unified .ln.x:not(.a), body.f-del .unified .ln.x:not(.d) { display: none; }
+body.f-add .split .l:not(.cx), body.f-del .split .r:not(.cx) { opacity: .3; }
+
+.empty { padding: 90px 20px; text-align: center; color: var(--muted); }
+.empty b { display: block; font-size: 22px; font-weight: 650; color: var(--text); margin-bottom: 6px; }
+dialog { width: min(480px, calc(100vw - 32px)); padding: 24px 28px 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }
+dialog::backdrop { background: rgba(8, 12, 14, .55); }
+dialog h2 { margin: 0 0 14px; font-size: 18px; }
+dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 0; } dialog dt { white-space: nowrap; } dialog dd { margin: 0; }
+#toast { position: fixed; left: 50%; bottom: 26px; z-index: 20; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; padding: 8px 15px; border-radius: 9px; background: var(--text); color: var(--bg); font-size: 13px; transition: .2s; max-width: 90vw; overflow-wrap: anywhere; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  aside { position: static; height: auto; max-height: 42vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 22px 16px 40vh; } .toolbar { margin: 0 -16px; padding: 8px 16px; }
+}
+@media (max-width: 700px) {
+  .toolbar { position: static; } :root { --tb: 0px !important; }
+  .seg { max-width: 100%; overflow-x: auto; } .push { margin-left: 0; } .pop { right: auto; left: 0; }
+  td.num { min-width: 34px; } .diff td { padding: 0 5px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
+@media print { aside, .toolbar, .fbtn, .chev { display: none; } .layout { display: block; } }
 </style>
 </head>
 <body>
 <script type="application/json" id="data">__DATA__</script>
 <div class="layout">
   <aside>
-    <div class="brand">
-      <h1 id="repo"></h1>
-      <div class="sub" id="head"></div>
-      <span class="branch" id="branch"></span>
-    </div>
-    <div class="search"><input id="filter" placeholder="Filtrar archivos…  ( / )" autocomplete="off"></div>
-    <ul class="filelist" id="filelist"></ul>
-    <div class="sidefoot"><kbd>j</kbd>/<kbd>k</kbd> archivo siguiente/anterior · <kbd>x</kbd> colapsar · <kbd>s</kbd> vista · <kbd>f</kbd> archivo completo · <kbd>a</kbd>/<kbd>d</kbd> agregadas/eliminadas · <kbd>c</kbd>/<kbd>o</kbd> código/comentarios · <kbd>Esc</kbd> limpiar filtros</div>
+    <div class="brand"><h1 id="repo"></h1><div class="branch" id="branch"></div><div class="head" id="head"></div></div>
+    <div class="search"><input id="filter" type="search" placeholder="Buscar archivo" aria-label="Buscar archivo" autocomplete="off" spellcheck="false"></div>
+    <nav id="filelist" aria-label="Archivos"></nav>
+    <div class="progress" id="progress"><span></span><i></i></div>
   </aside>
   <main>
+    <p class="lead" id="lead"></p>
     <p class="desc" id="desc"></p>
-    <section class="summary" id="summary"></section>
-    <div class="bigbar" id="bigbar"></div>
-    <div class="legend">
-      <span><i class="s-add-code"></i>código agregado</span>
-      <span><i class="s-add-comment"></i>comentario agregado</span>
-      <span><i class="s-add-blank"></i>blanco agregado</span>
-      <span><i class="s-del-code"></i>código eliminado</span>
-      <span><i class="s-del-comment"></i>comentario eliminado</span>
-      <span><i class="s-del-blank"></i>blanco eliminado</span>
-    </div>
+    <div class="map" id="map"><canvas id="luz" aria-hidden="true"></canvas><canvas id="xray" role="img" aria-label="Silueta de cada archivo, con las líneas cambiadas en color"></canvas><div class="tip" hidden></div></div>
+    <div class="legend" id="legend"></div>
     <div class="toolbar">
-      <div class="grp"><span class="glabel">Vista</span>
-        <div class="seg" id="mode"><button data-v="unified" title="Unificado (s)">Unificado</button><button data-v="split" title="Lado a lado (s)">Lado a lado</button><button data-v="full" title="Archivo completo tal como queda (f = solo el archivo actual)">📄 Completo</button></div></div>
-      <div class="grp"><span class="glabel">Líneas</span>
-        <div class="seg" id="lines"><button data-v="all">Todas</button><button data-v="add" class="v-add" title="Solo agregadas (a)">+ Agregadas</button><button data-v="del" class="v-del" title="Solo eliminadas (d)">− Eliminadas</button></div></div>
-      <div class="grp"><span class="glabel">Tipo</span>
-        <div class="seg" id="kind"><button data-v="all">Todo</button><button data-v="code" title="Solo código, sin comentarios (c)">Código</button><button data-v="comment" class="v-com" title="Solo comentarios (o)">Comentarios</button></div></div>
-      <div class="grp"><span class="glabel">Mostrar</span>
-        <button class="pill" data-k="context" title="Líneas sin cambios alrededor de cada cambio">Contexto</button><button class="pill" data-k="blank" title="Líneas en blanco agregadas/eliminadas">Blancos</button><button class="pill" data-k="tags" title="Etiqueta «coment.» en cada comentario">Etiquetas</button></div>
-      <span class="spacer"></span>
-      <button class="btn" id="b-collapse" title="Colapsar todos los archivos">⊟</button>
-      <button class="btn" id="b-expand" title="Expandir todos los archivos">⊞</button>
-      <button class="btn" id="b-theme" title="Tema claro/oscuro">◐</button>
-      <div class="status" id="status"></div>
+      <div class="seg" id="mode" role="group" aria-label="Vista">
+        <button data-v="unified">Unificado</button><button data-v="split">Lado a lado</button><button data-v="full">Completo</button><button data-v="morph">Antes y después</button>
+      </div>
+      <div class="seg strong" id="when" role="group" aria-label="Momento" hidden><button data-v="before">Antes</button><button data-v="after">Después</button></div>
+      <div class="seg" id="lines" role="group" aria-label="Líneas">
+        <button data-v="all">Todo</button><button data-v="add">Agregado</button><button data-v="del">Eliminado</button>
+      </div>
+      <div class="push">
+        <div class="menu"><button class="btn" id="b-menu" aria-expanded="false" aria-controls="pop">Mostrar</button>
+          <div class="pop" id="pop" hidden>
+            <label><input type="radio" name="kind" value="all">Código y comentarios</label>
+            <label><input type="radio" name="kind" value="code">Solo código<kbd>c</kbd></label>
+            <label><input type="radio" name="kind" value="comment">Solo comentarios<kbd>o</kbd></label>
+            <hr>
+            <label><input type="checkbox" data-k="context">Líneas sin cambios</label>
+            <label><input type="checkbox" data-k="blank">Líneas en blanco</label>
+            <label><input type="checkbox" data-k="wrap">Ajustar líneas largas</label>
+            <label><input type="checkbox" data-k="tags">Etiquetar comentarios</label>
+            <hr>
+            <button id="b-collapse">Cerrar todos los archivos</button>
+            <button id="b-expand">Abrir todos los archivos</button>
+          </div></div>
+        <button class="btn" id="b-theme"></button>
+        <button class="btn" id="b-help" aria-label="Atajos de teclado">?</button>
+      </div>
+      <div id="status" hidden></div>
     </div>
     <div id="files"></div>
   </main>
 </div>
+<dialog id="help"><h2>Atajos de teclado</h2><dl>
+  <dt><kbd>n</kbd> <kbd>p</kbd></dt><dd>Cambio siguiente o anterior</dd>
+  <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Archivo siguiente o anterior</dd>
+  <dt><kbd>v</kbd></dt><dd>Marcar como visto y seguir</dd>
+  <dt><kbd>b</kbd></dt><dd>Pasar del antes al después</dd>
+  <dt><kbd>s</kbd></dt><dd>Unificado o lado a lado</dd>
+  <dt><kbd>f</kbd></dt><dd>Archivo completo</dd>
+  <dt><kbd>x</kbd></dt><dd>Abrir o cerrar el archivo</dd>
+  <dt><kbd>a</kbd> <kbd>d</kbd></dt><dd>Solo agregado o solo eliminado</dd>
+  <dt><kbd>c</kbd> <kbd>o</kbd></dt><dd>Solo código o solo comentarios</dd>
+  <dt><kbd>/</kbd></dt><dd>Buscar archivo</dd>
+  <dt><kbd>t</kbd></dt><dd>Tema claro u oscuro</dd>
+  <dt><kbd>Esc</kbd></dt><dd>Quitar filtros</dd>
+</dl></dialog>
+<canvas id="vuelo" aria-hidden="true" hidden></canvas>
+<div id="toast" role="status"></div>
 <script>
 (() => {
-  const DATA = JSON.parse(document.getElementById("data").textContent);
-  const { meta, files } = DATA;
+  const { meta, files } = JSON.parse(document.getElementById("data").textContent);
   const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const store = {
     get(k, d) { try { const v = localStorage.getItem("gdiff." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem("gdiff." + k, JSON.stringify(v)); } catch {} },
   };
-  const STATUS = { A: "agregado", M: "modificado", D: "eliminado", R: "renombrado", C: "copiado", U: "nuevo (sin seguimiento)" };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const STATUS = { A: "nuevo", D: "eliminado", R: "renombrado", C: "copiado", U: "nuevo, sin seguimiento" };
   const NOISY = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|poetry\.lock|uv\.lock|Cargo\.lock|composer\.lock|Gemfile\.lock|go\.sum)$|\.min\.(js|css)$|\.map$/;
+  const nf = new Intl.NumberFormat("es-CL");
+  const plural = (n, a, b) => `${nf.format(n)} ${n === 1 ? a : b}`;
+  const dirOf = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+  const baseOf = (p) => p.slice(p.lastIndexOf("/") + 1);
+  const sum = (f, s) => f.stats[s].code + f.stats[s].comment + f.stats[s].blank;
+  let toastT;
+  const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1600); };
 
-  // ---------- tema ----------
-  const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
-  let theme = store.get("theme", prefersDark ? "dark" : "light");
-  const applyTheme = () => document.documentElement.setAttribute("data-theme", theme);
-  applyTheme();
-  $("#b-theme").onclick = () => { theme = theme === "dark" ? "light" : "dark"; store.set("theme", theme); applyTheme(); };
+  // ---------- preparar archivos ----------
+  // cada carpeta junta, también con los archivos sin seguimiento
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  files.sort((a, b) => cmp(dirOf(a.newPath), dirOf(b.newPath)) || cmp(a.newPath, b.newPath));
+  for (const f of files) {
+    f.add = sum(f, "add"); f.del = sum(f, "del");
+    f.comments = f.stats.add.comment + f.stats.del.comment;
+    let h = 2166136261;
+    const mix = (s) => { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); };
+    mix(meta.root + f.newPath + f.status);
+    for (const hk of f.hunks) {
+      for (const l of hk.lines) if (l.t !== " ") mix(l.t + l.s);
+      const m = hk.header.match(/-(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))?/) || [0, 1, 1, 1, 1];
+      const oc = m[2] == null ? 1 : +m[2], nc = m[4] == null ? 1 : +m[4];
+      hk.os = oc ? +m[1] : +m[1] + 1; hk.ns = nc ? +m[3] : +m[3] + 1; hk.oe = hk.os + oc; hk.ne = hk.ns + nc;
+    }
+    f.hash = (h >>> 0).toString(36);
+    if (f.full != null) f.text = f.full === "" ? [] : f.full.replace(/\n$/, "").split("\n").map((l) => l.replace(/\r$/, ""));
+  }
 
   // ---------- encabezado ----------
-  document.title = `diff · ${meta.repo} · ${meta.branch}`;
-  $("#repo").textContent = meta.repo;
-  $("#head").textContent = meta.head || "";
-  $("#branch").textContent = "⎇ " + meta.branch;
-  $("#desc").innerHTML = `<code>${esc(meta.description)}</code>${meta.untracked ? " + archivos nuevos sin seguimiento" : ""} · generado ${esc(meta.generatedAt)} · <span title="${esc(meta.root)}">${esc(meta.root)}</span>`;
-
-  const fileHasComments = (f) => f.stats.add.comment + f.stats.del.comment > 0;
-  const fileCls = (f) => (fileHasComments(f) ? "" : " no-comments") + (sum(f, "add") ? "" : " no-add") + (sum(f, "del") ? "" : " no-del");
-  const sum = (f, side) => f.stats[side].code + f.stats[side].comment + f.stats[side].blank;
   const T = { add: { code: 0, comment: 0, blank: 0 }, del: { code: 0, comment: 0, blank: 0 } };
   for (const f of files) for (const s of ["add", "del"]) for (const k of ["code", "comment", "blank"]) T[s][k] += f.stats[s][k];
-  const tAdd = T.add.code + T.add.comment + T.add.blank, tDel = T.del.code + T.del.comment + T.del.blank;
-  const byStatus = files.reduce((a, f) => ((a[f.status] = (a[f.status] || 0) + 1), a), {});
-  const nf = new Intl.NumberFormat("es-CL");
-  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const tot = (s) => T[s].code + T[s].comment + T[s].blank;
+  $("#repo").textContent = meta.repo; $("#branch").textContent = meta.branch; $("#head").textContent = meta.head || "";
+  $("#lead").innerHTML = files.length
+    ? `<span class="plus">+${nf.format(tot("add"))}</span> <span class="minus">−${nf.format(tot("del"))}</span> en ${plural(files.length, "archivo", "archivos")}` : "Todo está igual";
+  if (!calm.matches) {
+    const nums = $$("#lead span"), goal = [tot("add"), tot("del")], sg = ["+", "−"]; let b = 0;
+    const up = (now) => { b ||= now; const e = 1 - Math.pow(1 - Math.min(1, (now - b) / 1500), 4); nums.forEach((x, i) => (x.textContent = sg[i] + nf.format(Math.round(goal[i] * e)))); if (e < 1) requestAnimationFrame(up); };
+    requestAnimationFrame(up);
+  }
+  $("#desc").textContent = `${meta.description}${meta.untracked ? ", más archivos nuevos" : ""}. ${meta.generatedAt}`;
+  $("#desc").title = meta.root;
+  const LEG = [["add", "code", "código agregado", "--add"], ["add", "comment", "comentarios agregados", "--adc"], ["del", "code", "código eliminado", "--del"], ["del", "comment", "comentarios eliminados", "--dec"]];
+  $("#legend").innerHTML = LEG.map(([s, k, name, v], i) => (T[s][k] ? `<button data-i="${i}" title="Ver solo esto"><i style="background:var(${v})"></i><b>${nf.format(T[s][k])}</b> ${name}</button>` : "")).join("");
 
-  $("#summary").innerHTML = `
-    <div class="card"><div class="label">Archivos</div><div class="big">${nf.format(files.length)}</div>
-      <div class="split">${Object.entries(byStatus).map(([s, n]) => `<span><span class="badge ${s}" style="width:16px;height:16px;font-size:10px">${s}</span> ${n} ${STATUS[s]}</span>`).join("")}</div></div>
-    <div class="card"><div class="label">Líneas agregadas</div><div class="big plus">+${nf.format(tAdd)}</div>
-      <div class="split"><span><i class="s-add-code"></i>${nf.format(T.add.code)} código</span><span><i class="s-add-comment"></i>${nf.format(T.add.comment)} coment.</span><span><i class="s-add-blank"></i>${nf.format(T.add.blank)} blanco</span></div></div>
-    <div class="card"><div class="label">Líneas eliminadas</div><div class="big minus">−${nf.format(tDel)}</div>
-      <div class="split"><span><i class="s-del-code"></i>${nf.format(T.del.code)} código</span><span><i class="s-del-comment"></i>${nf.format(T.del.comment)} coment.</span><span><i class="s-del-blank"></i>${nf.format(T.del.blank)} blanco</span></div></div>
-    <div class="card"><div class="label">Balance neto</div><div class="big">${tAdd - tDel >= 0 ? "+" : "−"}${nf.format(Math.abs(tAdd - tDel))}</div>
-      <div class="split"><span>código neto: ${T.add.code - T.del.code >= 0 ? "+" : ""}${nf.format(T.add.code - T.del.code)}</span><span>comentarios: ${pct(T.add.comment, tAdd)}% de lo agregado</span></div></div>`;
-
-  const barHTML = (st, total) => {
-    if (!total) return "";
-    return ["add-code", "add-comment", "add-blank", "del-code", "del-comment", "del-blank"].map((key) => {
-      const [s, k] = key.split("-"); const v = st[s][k];
-      return v ? `<span class="s-${key}" style="width:${(v / total) * 100}%" title="${v} ${key}"></span>` : "";
-    }).join("");
+  // ---------- colores de sintaxis ----------
+  const KW = new Set("abstract and as async await break case catch class const continue debugger declare def default defer del delete do elif else enum except export extends extern final finally fn for foreach from func function global go goto if impl implements import in instanceof interface is lambda let loop match mod module mut namespace new nil nonlocal not null or package pass private protected pub public raise readonly ref return select self static struct super switch then this throw throws trait try type typeof undefined union unless until use using var void when where while with yield true false True False None done esac fi echo local".split(" "));
+  const SQL = new Set("select from where and or not null insert into values update set delete create table index view drop alter add join left right inner outer on group by order having limit offset as distinct union all primary key foreign references default case when then else end in is like between exists asc desc with returning".split(" "));
+  const STR = `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|\`(?:\\\\.|[^\`\\\\])*\``;
+  const NUM = "\\b\\d[\\w.]*\\b", ID = "[A-Za-z_$][\\w$]*";
+  // grupos: 1 comentario, 2 texto, 3 número, 4 propiedad, 5 identificador
+  const rx = (com, prop = "(?!)") => new RegExp(`(${com})|(${STR})|(${NUM})|(${prop})|(${ID})`, "g");
+  const FAM = {
+    c: rx("\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)"), hash: rx("(?<=^|\\s)#.*"), sql: rx("--.*|\\/\\*.*?(?:\\*\\/|$)"),
+    conf: rx("(?<=^|\\s)[#;].*", "(?<=^\\s*(?:- )?)[\\w.\\/-]+(?=\\s*[:=])"),
+    json: new RegExp(`((?!))|("(?:\\\\.|[^"\\\\])*"(?!\\s*:))|(-?${NUM})|("(?:\\\\.|[^"\\\\])*"(?=\\s*:))|(true|false|null)`, "g"),
+    css: new RegExp(`(\\/\\*.*?(?:\\*\\/|$))|(${STR})|(#[0-9a-fA-F]{3,8}\\b|-?\\b\\d[\\w.]*%?)|((?<=^\\s*|[{;]\\s*)[\\w-]+(?=\\s*:\\s)|--[\\w-]+)|(@[\\w-]+|[\\w-]+(?=\\())`, "g"),
+    html: new RegExp(`(<!--.*?(?:-->|$))|((?<==)(?:"[^"]*"|'[^']*'))|((?!))|([\\w:@-]+(?==["']))|((?<=<\\/?)[A-Za-z][\\w:-]*)`, "g"),
+    md: new RegExp("((?!))|(`[^`]+`)|((?!))|(\\[[^\\]]*\\]\\([^)]*\\))|(^#{1,6} .*|\\*\\*[^*]+\\*\\*)", "g"),
   };
-  $("#bigbar").innerHTML = barHTML(T, tAdd + tDel);
+  const famOf = {};
+  const fam = (names, k) => names.split(" ").forEach((n) => (famOf[n] = k));
+  fam("js mjs cjs jsx ts tsx mts cts java c h cpp cc hpp cs go rs swift kt kts scala dart groovy gradle proto php vue svelte astro", "c");
+  fam("py pyi rb sh bash zsh fish r pl mk ps1 psm1 dockerfile makefile gnumakefile gemfile rakefile", "hash");
+  fam("yaml yml toml ini conf cfg env properties tf .editorconfig .npmrc", "conf");
+  fam("sql lua hs", "sql"); fam("json jsonc json5", "json"); fam("css scss less", "css"); fam("html htm xml svg", "html"); fam("md mdx", "md");
 
-  if (!files.length) {
-    $("#files").innerHTML = `<div class="empty-state"><div>✨</div><p>No hay diferencias para mostrar.</p></div>`;
-  }
-
-  // ---------- sidebar ----------
-  const fl = $("#filelist");
-  const dirOf = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
-  const baseOf = (p) => p.slice(p.lastIndexOf("/") + 1);
-  fl.innerHTML = files.map((f, i) => {
-    const total = sum(f, "add") + sum(f, "del");
-    return `<li data-i="${i}" class="${fileCls(f)}" title="${esc(f.newPath)}"><span class="badge ${f.status}">${f.status}</span>
-      <span class="fname"><b>${esc(baseOf(f.newPath))}</b><span>${esc(dirOf(f.newPath) || "./")}</span></span>
-      <span class="nums">${f.binary ? "bin" : `<span class="plus">+${sum(f, "add")}</span> <span class="minus">−${sum(f, "del")}</span>`}</span>
-      <span class="minibar">${barHTML(f.stats, total)}</span></li>`;
-  }).join("");
-  fl.addEventListener("click", (e) => {
-    const li = e.target.closest("li"); if (!li) return;
-    goTo(+li.dataset.i);
-  });
-  $("#filter").addEventListener("input", (e) => {
-    const q = e.target.value.toLowerCase().trim();
-    files.forEach((f, i) => {
-      const hit = !q || f.newPath.toLowerCase().includes(q) || (f.oldPath || "").toLowerCase().includes(q);
-      fl.children[i].style.display = hit ? "" : "none";
-      cards[i].style.display = hit ? "" : "none";
-    });
-    updateStatus();
-  });
-
-  // ---------- render de líneas ----------
-  function inlineDiff(a, b) {
-    // resalta solo el tramo que cambia (prefijo/sufijo comunes)
-    let p = 0; const max = Math.min(a.length, b.length);
-    while (p < max && a[p] === b[p]) p++;
-    let s = 0;
-    while (s < max - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
-    const midA = a.slice(p, a.length - s), midB = b.slice(p, b.length - s);
-    const similar = (a.length - midA.length + b.length - midB.length) / (a.length + b.length || 1) > 0.35;
-    if (!similar) return [esc(a), esc(b)];
-    const tail = (x) => (s ? esc(x.slice(x.length - s)) : "");
-    return [esc(a.slice(0, p)) + (midA ? `<mark>${esc(midA)}</mark>` : "") + tail(a), esc(b.slice(0, p)) + (midB ? `<mark>${esc(midB)}</mark>` : "") + tail(b)];
-  }
-
-  // agrupa líneas de un hunk en bloques: ctx sueltos o pares (dels, adds)
-  function blocks(lines) {
-    const out = []; let i = 0;
-    while (i < lines.length) {
-      if (lines[i].t === " ") { out.push({ ctx: lines[i] }); i++; continue; }
-      const dels = [], adds = [];
-      while (i < lines.length && lines[i].t === "-") dels.push(lines[i++]);
-      while (i < lines.length && lines[i].t === "+") adds.push(lines[i++]);
-      out.push({ dels, adds });
+  function tokens(s, lang) {
+    const k = famOf[lang]; if (!k || s.length > 2000) return [];
+    const re = FAM[k], out = []; re.lastIndex = 0;
+    for (let m; (m = re.exec(s)); ) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      let c = m[1] ? "cm" : m[2] ? "str" : m[3] ? "nu" : m[4] ? "pr" : "";
+      if (!c) {
+        const w = m[5], next = s[m.index + w.length];
+        if (k === "md") c = "hd";
+        else if (k === "html" || k === "json") c = "kw";
+        else if (k === "css") c = w[0] === "@" ? "kw" : "fn";
+        else if (KW.has(w) || (lang === "sql" && SQL.has(w.toLowerCase()))) c = s[m.index - 1] === "." ? "" : "kw";
+        else if (next === "(") c = "fn";
+        else if (/^[A-Z]/.test(w)) c = "ty";
+      }
+      if (c) out.push([m.index, m.index + m[0].length, c]);
     }
     return out;
   }
-  function htmlPairs(dels, adds) {
-    const dh = dels.map((l) => esc(l.s)), ah = adds.map((l) => esc(l.s));
-    const n = Math.min(dels.length, adds.length);
-    for (let j = 0; j < n; j++) {
-      if (dels[j].k === "blank" || adds[j].k === "blank") continue;
-      if (dels[j].s.length + adds[j].s.length > 4000) continue;
-      [dh[j], ah[j]] = inlineDiff(dels[j].s, adds[j].s);
+  // une los colores con los tramos resaltados
+  function paint(l, lang, marks) {
+    const s = l.s, tk = l.k === "comment" ? [] : tokens(s, lang);
+    if (!tk.length && !marks) return esc(s);
+    const cuts = new Set([0, s.length]);
+    for (const [a, b] of tk) cuts.add(a).add(b);
+    for (const [a, b] of marks || []) cuts.add(a).add(b);
+    const cs = [...cuts].sort((a, b) => a - b);
+    let h = "", ti = 0, mi = 0, open = false;
+    for (let i = 0; i < cs.length - 1; i++) {
+      const a = cs[i], b = cs[i + 1];
+      while (tk[ti] && tk[ti][1] <= a) ti++;
+      while (marks && marks[mi] && marks[mi][1] <= a) mi++;
+      const inM = !!(marks && marks[mi] && marks[mi][0] <= a);
+      if (inM !== open) { h += inM ? "<mark>" : "</mark>"; open = inM; }
+      const t = tk[ti] && tk[ti][0] <= a ? tk[ti][2] : "";
+      h += t ? `<span class="${t}">${esc(s.slice(a, b))}</span>` : esc(s.slice(a, b));
     }
-    return [dh, ah];
+    return h + (open ? "</mark>" : "");
   }
-  const noeol = (l) => (l && l.noeol ? `<span class="noeol" title="sin salto de línea al final del archivo">⊘ sin EOL</span>` : "");
-  const tagCell = (l) => `<td class="tag">${l && l.k === "comment" && l.t !== " " ? '<span class="t-comment">coment.</span>' : ""}</td>`;
-  const kindClass = (sides) => {
-    const ch = sides.filter((l) => l && l.t !== " ");
-    if (!ch.length) return "";
-    const has = (ch.some((l) => l.k === "comment") ? " has-comment" : "") + (ch.some((l) => l.t === "+") ? " has-add" : "") + (ch.some((l) => l.t === "-") ? " has-del" : "");
-    if (ch.every((l) => l.k === "comment")) return has + " only-comment";
-    if (ch.every((l) => l.k === "blank")) return has + " only-blank";
-    return has;
-  };
-  const hunkCls = (hk) => "hunk" + (hk.lines.some((l) => l.t !== " " && l.k === "comment") ? " has-comment" : "") +
-    (hk.lines.some((l) => l.t === "+") ? " has-add" : "") + (hk.lines.some((l) => l.t === "-") ? " has-del" : "");
-  const lc = (l) => (l.t === " " ? `c-ctx k-${l.k}` : `c-${l.t === "+" ? "add" : "del"}-${l.k}`);
 
-  function renderUnified(f) {
-    let h = `<table class="diff unified">`;
-    for (const hk of f.hunks) {
-      h += `<tr class="${hunkCls(hk)}"><td colspan="6">${esc(hk.header)}<span class="ctxname">${esc(hk.ctx)}</span></td></tr>`;
-      for (const b of blocks(hk.lines)) {
-        if (b.ctx) {
-          const l = b.ctx;
-          h += `<tr class="${lc(l)}"><td class="num">${l.o}</td><td class="num">${l.n}</td><td class="sg"></td>${tagCell(null)}<td class="code">${esc(l.s)}${noeol(l)}</td></tr>`;
-          continue;
-        }
-        const [dh, ah] = htmlPairs(b.dels, b.adds);
-        b.dels.forEach((l, j) => {
-          h += `<tr class="${lc(l)}${kindClass([l])}"><td class="num">${l.o}</td><td class="num"></td><td class="sg">−</td>${tagCell(l)}<td class="code">${dh[j]}${noeol(l)}</td></tr>`;
-        });
-        b.adds.forEach((l, j) => {
-          h += `<tr class="${lc(l)}${kindClass([l])}"><td class="num"></td><td class="num">${l.n}</td><td class="sg">+</td>${tagCell(l)}<td class="code">${ah[j]}${noeol(l)}</td></tr>`;
-        });
+  // ---------- comparar palabra por palabra ----------
+  const words = (s) => s.match(/[\p{L}\p{N}_$]+|\s+|[^\s]/gu) || [];
+  function wordDiff(a, b) {
+    if (a.length + b.length > 4000) return null;
+    const A = words(a), B = words(b);
+    let p = 0, q = 0;
+    while (p < A.length && p < B.length && A[p] === B[p]) p++;
+    while (q < A.length - p && q < B.length - p && A[A.length - 1 - q] === B[B.length - 1 - q]) q++;
+    const n = A.length - p - q, m = B.length - p - q;
+    const keepA = A.map((_, i) => i < p || i >= A.length - q), keepB = B.map((_, i) => i < p || i >= B.length - q);
+    if (n && m && n * m <= 40000) {
+      const w = m + 1, D = new Uint16Array((n + 1) * w);
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+        D[i * w + j] = A[p + i] === B[p + j] ? D[(i + 1) * w + j + 1] + 1 : Math.max(D[(i + 1) * w + j], D[i * w + j + 1]);
+      for (let i = 0, j = 0; i < n && j < m; ) {
+        if (A[p + i] === B[p + j]) { keepA[p + i] = keepB[p + j] = true; i++; j++; }
+        else if (D[(i + 1) * w + j] >= D[i * w + j + 1]) i++; else j++;
       }
     }
-    return h + `</table>`;
+    const ink = (W, keep) => W.reduce((t, x, i) => t + (keep && !keep[i] ? 0 : x.trim().length), 0);
+    if ((ink(A, keepA) + ink(B, keepB)) / (ink(A) + ink(B) || 1) < 0.45) return null;
+    const ranges = (W, keep) => {
+      const out = []; let at = 0;
+      W.forEach((x, i) => {
+        // un espacio entre dos palabras cambiadas también se resalta
+        const on = !keep[i] || (!x.trim() && i > 0 && i < W.length - 1 && !keep[i - 1] && !keep[i + 1]);
+        if (on) { const l = out[out.length - 1]; if (l && l[1] === at) l[1] += x.length; else out.push([at, at + x.length]); }
+        at += x.length;
+      });
+      return out;
+    };
+    return [ranges(A, keepA), ranges(B, keepB)];
+  }
+  const bag = (s) => new Set(s.match(/[\p{L}\p{N}_$]+/gu) || []);
+  // empareja cada línea eliminada con la agregada que más se le parece, sin cruzarlas
+  function pair(dels, adds) {
+    const n = dels.length, m = adds.length, out = [];
+    let match = [];
+    if (n === m || n * m > 1600) match = dels.slice(0, m).map((_, i) => [i, i]);
+    else if (n && m) {
+      const X = dels.map((l) => bag(l.s)), Y = adds.map((l) => bag(l.s)), w = m + 1, D = new Float32Array((n + 1) * w), S = new Float32Array(n * m);
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) {
+        let c = 0; for (const x of X[i]) if (Y[j].has(x)) c++;
+        const sim = (2 * c) / (X[i].size + Y[j].size || 1); S[i * m + j] = sim;
+        D[i * w + j] = Math.max(D[(i + 1) * w + j], D[i * w + j + 1], sim > 0.35 ? sim + D[(i + 1) * w + j + 1] : 0);
+      }
+      for (let i = 0, j = 0; i < n && j < m; ) {
+        const s = S[i * m + j];
+        if (s > 0.35 && Math.abs(D[i * w + j] - s - D[(i + 1) * w + j + 1]) < 1e-4) match.push([i++, j++]);
+        else if (D[(i + 1) * w + j] >= D[i * w + j + 1]) i++; else j++;
+      }
+    }
+    let i = 0, j = 0;
+    for (const [a, b] of [...match, [n, m]]) {
+      while (i < a || j < b) out.push([i < a ? dels[i++] : null, j < b ? adds[j++] : null]);
+      if (a < n && b < m) {
+        const d = dels[i++], x = adds[j++];
+        if (d.k !== "blank" && x.k !== "blank") { const r = wordDiff(d.s, x.s); if (r) { d.m = r[0]; x.m = r[1]; } }
+        out.push([d, x]);
+      }
+    }
+    return out;
+  }
+  // un hunk: líneas de contexto y bloques de cambio ya emparejados
+  function blocks(hk) {
+    if (hk.blocks) return hk.blocks;
+    const out = [], L = hk.lines;
+    for (let i = 0; i < L.length; ) {
+      if (L[i].t === " ") { out.push({ ctx: L[i++] }); continue; }
+      const dels = [], adds = [];
+      while (i < L.length && L[i].t === "-") dels.push(L[i++]);
+      while (i < L.length && L[i].t === "+") adds.push(L[i++]);
+      out.push({ dels, adds, pairs: pair(dels, adds) });
+    }
+    return (hk.blocks = out);
   }
 
-  function sideCells(l, html, side) {
-    if (!l) return `<td class="num ${side}-side"></td><td class="sg empty"></td><td class="tag empty"></td><td class="code empty"></td>`;
-    const sg = l.t === "+" ? "+" : l.t === "-" ? "−" : "";
-    const num = side === "l" ? l.o : l.n;
-    return `<td class="num ${side}-side ${lc(l)}">${num}</td><td class="sg ${lc(l)}">${sg}</td><td class="tag ${lc(l)}">${l.k === "comment" && l.t !== " " ? '<span class="t-comment">coment.</span>' : ""}</td><td class="code ${lc(l)}">${html}${noeol(l)}</td>`;
+  // ---------- filas ----------
+  const color = (l) => (l.t === " " ? "cx" : (l.t === "+" ? "a" : "d") + { code: "c", comment: "m", blank: "b" }[l.k]);
+  const flags = (ls) => {
+    const c = ls.filter((l) => l && l.t !== " ");
+    if (!c.length) return "";
+    return (c.some((l) => l.t === "+") ? " a" : "") + (c.some((l) => l.t === "-") ? " d" : "") + (c.some((l) => l.k === "comment") ? " hc" : "") +
+      (c.every((l) => l.k === "comment") ? " oc" : "") + (c.every((l) => l.k === "blank") ? " ob" : "");
+  };
+  const rowCls = (ls) => (ls.some((l) => l && l.t !== " ") ? "ln x" + flags(ls) : "ln cx");
+  const eol = (l) => (l.noeol ? '<span class="eol">sin salto de línea al final</span>' : "");
+  const tag = (l) => (l.k === "comment" && l.t !== " " ? '<span class="tag">comentario</span>' : "");
+  const sign = (l) => (l.t === "+" ? "+" : l.t === "-" ? "−" : "");
+  const code = (l, f) => paint(l, f.lang, l.m) + tag(l) + eol(l);
+  const cm = (l) => (l.t === " " && l.k === "comment" ? " cm" : "");
+  const at = (l) => (l.n != null ? ` data-n="${l.n}"` : "") + (l.o != null ? ` data-o="${l.o}"` : "");
+
+  // Líneas ocultas entre hunks, si está el archivo completo para mostrarlas
+  function gapParts(f, g) {
+    const prev = f.hunks[g - 1], next = f.hunks[g];
+    const from = prev ? prev.ne : 1, to = next ? next.ns : f.text ? f.text.length + 1 : from;
+    const size = Math.max(0, to - from);
+    const off = prev ? prev.oe - prev.ne : next ? next.os - next.ns : 0;
+    const o = (f.open && f.open[g]) || [0, 0];
+    const line = (n) => ({ t: " ", k: "code", s: f.text[n - 1] ?? "", n, o: n + off });
+    const top = Math.min(o[0], size), bot = Math.min(o[1], size - top), run = (a, b) => Array.from({ length: b - a }, (_, i) => line(a + i));
+    return { size, left: size - top - bot, head: f.text ? run(from, from + top) : [], tail: f.text ? run(to - bot, to) : [], ctx: next ? next.ctx : "", cls: next ? flags(next.lines).replace(/ o[cb]/g, "") : "" };
+  }
+  function gapHTML(p, g, f) {
+    if (!p.left) return "";
+    const txt = plural(p.left, "línea igual", "líneas iguales"), ctx = p.ctx ? `<code>${esc(p.ctx)}</code>` : "";
+    return f.text ? `<button data-gap="${g}" title="Mostrar">${txt}${ctx}</button>` : `<div>${txt}${ctx}</div>`;
+  }
+  function walk(f, ctxRow, blockRows, gapRow) {
+    let h = "";
+    for (let g = 0; g <= f.hunks.length; g++) {
+      const p = gapParts(f, g);
+      h += p.head.map(ctxRow).join("");
+      const b = gapHTML(p, g, f); if (b) h += gapRow(b, p.cls);
+      h += p.tail.map(ctxRow).join("");
+      if (f.hunks[g]) for (const x of blocks(f.hunks[g])) h += x.ctx ? ctxRow(x.ctx) : blockRows(x);
+    }
+    return h;
+  }
+
+  const uniRow = (f) => (l) => { const c = color(l);
+    return `<tr class="${rowCls([l])}"${at(l)}><td class="num edge ${c}">${l.o ?? ""}</td><td class="num ${c}">${l.n ?? ""}</td><td class="sg ${c}">${sign(l)}</td><td class="code ${c}${cm(l)}">${code(l, f)}</td></tr>`; };
+  function renderUnified(f) {
+    const row = uniRow(f);
+    return `<table class="diff unified">${walk(f, row, (b) => b.dels.map(row).join("") + b.adds.map(row).join(""), (b, c) => `<tr class="ln gap${c}"><td colspan="4">${b}</td></tr>`)}</table>`;
   }
   function renderSplit(f) {
-    let h = `<table class="diff split">`;
-    for (const hk of f.hunks) {
-      h += `<tr class="${hunkCls(hk)}"><td colspan="8">${esc(hk.header)}<span class="ctxname">${esc(hk.ctx)}</span></td></tr>`;
-      for (const b of blocks(hk.lines)) {
-        if (b.ctx) {
-          const l = b.ctx, s = esc(l.s);
-          h += `<tr class="c-ctx">${sideCells(l, s, "l")}${sideCells(l, s, "r")}</tr>`;
-          continue;
-        }
-        const [dh, ah] = htmlPairs(b.dels, b.adds);
-        const n = Math.max(b.dels.length, b.adds.length);
-        for (let j = 0; j < n; j++) {
-          const d = b.dels[j], a = b.adds[j];
-          h += `<tr class="chg${kindClass([d, a])}">${sideCells(d, dh[j], "l")}${sideCells(a, ah[j], "r")}</tr>`;
-        }
-      }
-    }
-    return h + `</table>`;
+    const side = (l, s) => { if (!l) return `<td class="num ${s} void"></td><td class="sg ${s} void"></td><td class="code ${s} void"></td>`;
+      const c = color(l); return `<td class="num edge ${s} ${c}">${s === "l" ? l.o : l.n}</td><td class="sg ${s} ${c}">${sign(l)}</td><td class="code ${s} ${c}${cm(l)}">${code(l, f)}</td>`; };
+    const two = (d, a) => `<tr class="${rowCls([d, a])}"${at({ o: d ? d.o : null, n: a ? a.n : null })}>${side(d, "l")}${side(a, "r")}</tr>`;
+    return `<table class="diff split"><colgroup><col style="width:52px"><col style="width:20px"><col><col style="width:52px"><col style="width:20px"><col></colgroup>${walk(f, (l) => two(l, l), (b) => b.pairs.map(([d, a]) => two(d, a)).join(""), (b, c) => `<tr class="ln gap${c}"><td colspan="6">${b}</td></tr>`)}</table>`;
   }
-  // en split, el color va por celda: mover clases de fila a celdas
-  const splitCss = document.createElement("style");
-  splitCss.textContent = `
-    table.split tr td.c-add-code{background:var(--add-code-bg)} table.split tr td.c-add-comment{background:var(--add-com-bg);color:var(--add-com-fg)}
-    table.split tr td.c-del-code{background:var(--del-code-bg)} table.split tr td.c-del-comment{background:var(--del-com-bg);color:var(--del-com-fg)}
-    table.split td.code.c-add-comment, table.split td.code.c-del-comment{font-style:italic}
-    table.split td.c-add-blank{background:color-mix(in srgb,var(--add-code-bg) 45%,var(--blank-bg))} table.split td.c-del-blank{background:color-mix(in srgb,var(--del-code-bg) 45%,var(--blank-bg))}
-    table.split td.code.c-add-blank::after, table.split td.code.c-del-blank::after{content:"⏎ línea en blanco";color:var(--muted);font-size:10px;font-style:italic;opacity:.6;font-family:system-ui,sans-serif}
-    table.split td.sg.c-add-code, table.split td.sg.c-add-blank{color:var(--add-code-fg)} table.split td.sg.c-del-code, table.split td.sg.c-del-blank{color:var(--del-code-fg)}
-    table.split td.code.c-add-code mark{background:var(--add-code-hl)} table.split td.code.c-del-code mark{background:var(--del-code-hl)}
-    table.split td.code.c-add-comment mark{background:var(--add-com-hl)} table.split td.code.c-del-comment mark{background:var(--del-com-hl)}
-    table.split td.tag.c-del-comment .t-comment{background:var(--del-com-bar)}
-    table.split td.code.c-ctx.k-comment{color:var(--muted);font-style:italic}
-    body.only-changes table.split tr.c-ctx{display:none}`;
-  document.head.appendChild(splitCss);
-
-  // ---------- tarjetas de archivo ----------
-  let mode = store.get("mode", "unified");
-  const container = $("#files");
-  const cards = [];
-  const rendered = new Set();
-
-  files.forEach((f, i) => {
-    const el = document.createElement("section");
-    el.className = "file" + fileCls(f); el.id = "f" + i;
-    const changed = sum(f, "add") + sum(f, "del");
-    const big = changed > 1500 || NOISY.test(f.newPath) || f.status === "D";
-    if (big) el.classList.add("collapsed");
-    const pathHTML = f.status === "R" || f.status === "C"
-      ? `<span class="old">${esc(f.oldPath)}</span> → ${esc(f.newPath)}` : esc(f.newPath);
-    const chip = (cls, sign, n, label) => (n ? `<span class="chip ${cls}">${sign}${n} ${label}</span>` : "");
-    const chips = f.binary ? `<span class="chip blank">binario</span>` :
-      chip("add-code", "+", f.stats.add.code, "código") + chip("add-comment", "+", f.stats.add.comment, "coment.") +
-      chip("blank", "+", f.stats.add.blank, "blanco") + chip("del-code", "−", f.stats.del.code, "código") +
-      chip("del-comment", "−", f.stats.del.comment, "coment.") + chip("blank", "−", f.stats.del.blank, "blanco");
-    el.innerHTML = `<div class="fhead"><span class="chev">▾</span><span class="badge ${f.status}" title="${STATUS[f.status]}">${f.status}</span>
-      <span class="path">${pathHTML}</span><span class="lang">${esc(f.lang || "")}</span>
-      <span class="chips">${chips}</span><span class="minibar">${barHTML(f.stats, changed)}</span>${f.full != null ? `<button class="fullbtn" title="Ver el archivo completo tal como queda (f)">📄 Completo</button>` : ""}</div><div class="fbody"></div>`;
-    el.querySelector(".fhead").addEventListener("click", () => toggle(i));
-    const fb = el.querySelector(".fullbtn");
-    if (fb) fb.addEventListener("click", (e) => { e.stopPropagation(); toggleFull(i); });
-    container.appendChild(el);
-    cards.push(el);
-  });
-
-  // ---------- vista de archivo completo ----------
-  let fileMode = {};
-  const effMode = (i) => fileMode[i] || mode;
-  function toggleFull(i) {
-    const isFull = effMode(i) === "full";
-    fileMode[i] = isFull ? (mode === "full" ? "unified" : null) : "full";
-    if (!fileMode[i]) delete fileMode[i];
-    cards[i].classList.remove("collapsed");
-    renderBody(i);
+  function renderMorph(f) {
+    let i = 0;
+    const row = (l) => `<div class="row ${rowCls([l])} ${l.t === "+" ? "add" : l.t === "-" ? "del" : ""} ${color(l)}"${at(l)} style="--i:${l.t === " " ? 0 : i++ % 14}"><div><u><span class="o">${l.o ?? ""}</span><span class="n">${l.n ?? ""}</span></u><p class="${cm(l)}">${code(l, f)}</p></div></div>`;
+    return `<div class="diff morph">${walk(f, row, (b) => b.pairs.map(([d, a]) => (d ? row(d) : "") + (a ? row(a) : "")).join(""), (b, c) => `<div class="ln gap${c}">${b}</div>`)}</div>`;
   }
-  let delSeq = 0;
   function renderFull(f) {
-    const text = f.full.endsWith("\n") ? f.full.slice(0, -1) : f.full;
-    const lines = f.full === "" ? [] : text.split("\n").map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l));
     const adds = new Map(), dels = new Map();
     for (const hk of f.hunks) {
-      const m = hk.header.match(/\+(\d+)(?:,(\d+))?/);
-      const start = m ? +m[1] : 1, count = m && m[2] != null ? +m[2] : 1;
-      let next = count === 0 ? start + 1 : start;
+      let next = hk.ns; blocks(hk);
       for (const l of hk.lines) {
-        if (l.t === " ") next = l.n + 1;
-        else if (l.t === "+") { adds.set(l.n, l); next = l.n + 1; }
-        else { if (!dels.has(next)) dels.set(next, []); dels.get(next).push(l); }
+        if (l.t === "-") { if (!dels.has(next)) dels.set(next, []); dels.get(next).push(l); }
+        else { if (l.t === "+") adds.set(l.n, l); next = l.n + 1; }
       }
     }
-    const nAdd = adds.size, nDelBlocks = dels.size;
-    let h = `<div class="fullinfo">Archivo completo tal como queda · ${lines.length} líneas · ${nAdd} agregadas resaltadas · ${nDelBlocks} punto(s) con líneas eliminadas (clic en ▸ para verlas)</div><table class="diff full">`;
-    for (let i = 1; i <= lines.length + 1; i++) {
-      const d = dels.get(i);
-      if (d) {
-        const id = "d" + delSeq++;
-        const hasC = d.some((l) => l.k === "comment") ? " has-comment" : "";
-        h += `<tr class="delmark has-del${hasC}" data-x="${id}"><td class="num"></td><td class="sg">−</td><td class="tag"></td><td class="code">▸ ${d.length} línea${d.length > 1 ? "s" : ""} eliminada${d.length > 1 ? "s" : ""} aquí</td></tr>`;
-        for (const l of d) h += `<tr class="${lc(l)}${kindClass([l])} delrow fold" data-p="${id}"><td class="num">${l.o}</td><td class="sg">−</td>${tagCell(l)}<td class="code">${esc(l.s)}</td></tr>`;
-      }
-      if (i > lines.length) break;
-      const a = adds.get(i);
-      const cls = a ? lc(a) + kindClass([a]) : "c-ctx";
-      h += `<tr class="${cls}"><td class="num">${i}</td><td class="sg">${a ? "+" : ""}</td>${tagCell(a)}<td class="code">${esc(lines[i - 1])}${i === lines.length && !f.full.endsWith("\n") && f.full !== "" ? noeol({ noeol: true }) : ""}</td></tr>`;
+    const row = (l, x = "") => { const c = color(l); return `<tr class="${rowCls([l])}${x}"${at(l)}><td class="num edge ${c}">${l.n ?? l.o}</td><td class="sg ${c}">${sign(l)}</td><td class="code ${c}${cm(l)}">${code(l, f)}</td></tr>`; };
+    let h = "";
+    for (let n = 1; n <= f.text.length + 1; n++) {
+      const d = dels.get(n);
+      if (d) h += `<tr class="ln x delmark${flags(d)}" data-count="${d.length}"><td class="num"></td><td class="sg dc">−</td><td class="code dc"><button aria-expanded="false">${plural(d.length, "línea eliminada", "líneas eliminadas")} aquí</button></td></tr>` + d.map((l) => row(l, " fold")).join("");
+      if (n <= f.text.length) h += row(adds.get(n) || { t: " ", k: "code", s: f.text[n - 1], n });
     }
-    return h + `</table>`;
+    return `<table class="diff full">${h}</table>`;
+  }
+
+  // ---------- lista y tarjetas ----------
+  const nav = $("#filelist"), container = $("#files");
+  const items = [], cards = [], rendered = new Set(), fileMode = {};
+  let mode = store.get("mode", "unified"), active = -1, lastDir = null, group;
+  const seenList = store.get("seen", []), seen = new Set(seenList);
+  const CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>';
+  const counts = (f) => (f.binary ? "binario" : [f.add ? `<span class="plus">+${nf.format(f.add)}</span>` : "", f.del ? `<span class="minus">−${nf.format(f.del)}</span>` : ""].join(" "));
+
+  const rowEst = (f) => Math.min(6000, f.hunks.reduce((a, h) => a + h.lines.length + 1, 0)) * 21;
+  files.forEach((f, i) => {
+    const dir = dirOf(f.newPath);
+    if (dir !== lastDir) { group = document.createElement("div"); group.innerHTML = `<div class="dir">${esc(dir || "raíz")}</div>`; nav.append(group); lastDir = dir; }
+    const it = document.createElement("button");
+    it.className = "item"; it.title = f.newPath;
+    it.innerHTML = `<span class="st ${f.status}">${f.status === "M" ? "" : f.status === "U" ? "A" : f.status}</span><span class="nm">${esc(baseOf(f.newPath))}</span><span class="nums">${counts(f)}</span>`;
+    it.onclick = () => goTo(i);
+    group.append(it); items.push(it);
+
+    const el = document.createElement("section");
+    el.className = "file" + (f.status === "A" || f.status === "U" ? " isnew" : ""); el.id = "f" + i;
+    if (f.add + f.del > 1500 || NOISY.test(f.newPath) || f.status === "D" || seen.has(f.hash)) el.classList.add("collapsed");
+    const moved = f.oldPath !== f.newPath ? `<s>${esc(f.oldPath)}</s> ` : "";
+    el.innerHTML = `<div class="fhead"><button class="chev" aria-label="Abrir o cerrar ${esc(baseOf(f.newPath))}">${CHEV}</button>
+      <span class="path">${moved}<span>${esc(dir)}</span><b>${esc(baseOf(f.newPath))}</b></span><span class="state">${STATUS[f.status] || ""}</span>
+      <span class="fcount">${counts(f)}</span><button class="fbtn" data-a="copy">Copiar ruta</button>${f.text ? '<button class="fbtn" data-a="full" aria-pressed="false">Completo</button>' : ""}<button class="fbtn" data-a="seen" aria-pressed="false">Visto</button></div><div class="fbody"></div>`;
+    $(".fbody", el).style.minHeight = f.hunks.length ? rowEst(f) + "px" : "";
+    if (f.comments) $(".fcount", el).title = `${f.stats.add.comment} comentarios agregados, ${f.stats.del.comment} eliminados`;
+    $(".fhead", el).onclick = (e) => {
+      const a = e.target.closest("[data-a]")?.dataset.a;
+      if (a === "copy") copy(f.newPath); else if (a === "full") toggleFull(i); else if (a === "seen") setSeen(i, !seen.has(f.hash)); else toggle(i);
+    };
+    container.append(el); cards.push(el);
+  });
+  if (!files.length) {
+    container.innerHTML = '<div class="empty"><b>No hay cambios</b>Edita algo y vuelve a ejecutar gdiff.</div>';
+    for (const s of [".toolbar", "#map", "#legend", ".search", "#progress"]) $(s).hidden = true;
+  }
+  const copy = (t) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copiado: " + t), () => toast("No se pudo copiar. Es: " + t));
+
+  const effMode = (i) => fileMode[i] || mode;
+  function renderBody(i) {
+    const f = files[i], body = $(".fbody", cards[i]), em = effMode(i);
+    $('[data-a="full"]', cards[i])?.setAttribute("aria-pressed", em === "full");
+    const note = (t) => `<div class="note">${esc(t)}</div>`;
+    let h = f.notes.length ? note(f.notes.join(", ")) : "";
+    if (f.binary) h += note("Archivo binario, sin vista previa.");
+    else if (em === "full" && f.text) h += renderFull(f);
+    else if (!f.hunks.length) h += f.notes.length ? "" : note("El contenido no cambió.");
+    else {
+      if (em === "full") h += note(f.status === "D" ? "El archivo ya no existe. Este es el diff." : `No está el archivo completo${f.fullNote ? ` (${f.fullNote})` : ""}. Este es el diff.`);
+      h += em === "split" ? renderSplit(f) : em === "morph" ? renderMorph(f) : renderUnified(f);
+    }
+    body.innerHTML = h; body.style.minHeight = ""; rendered.add(i);
+  }
+  const ensure = (i) => { if (!rendered.has(i) && !cards[i].classList.contains("collapsed")) renderBody(i); };
+  function toggle(i, shut = !cards[i].classList.contains("collapsed")) { cards[i].classList.toggle("collapsed", shut); if (!shut) ensure(i); }
+  function toggleFull(i) {
+    if (!files[i].text) return toast("Este archivo no tiene vista completa");
+    if (effMode(i) === "full") fileMode[i] = mode === "full" ? "unified" : undefined; else fileMode[i] = "full";
+    cards[i].classList.remove("collapsed"); renderBody(i);
   }
   container.addEventListener("click", (e) => {
-    const m = e.target.closest("tr.delmark"); if (!m) return;
-    const rows = m.parentElement.querySelectorAll(`tr[data-p="${m.dataset.x}"]`);
-    const open = rows[0] && rows[0].classList.contains("fold");
-    rows.forEach((r) => r.classList.toggle("fold", !open));
-    const td = m.querySelector("td.code"); td.textContent = (open ? "▾" : "▸") + td.textContent.slice(1);
+    const card = e.target.closest(".file"); if (!card) return;
+    const i = +card.id.slice(1), f = files[i], g = e.target.closest("[data-gap]"), num = e.target.closest("td.num"), dm = e.target.closest(".delmark");
+    if (g) {
+      const k = +g.dataset.gap, p = gapParts(f, k), o = ((f.open ??= {})[k] ??= [0, 0]);
+      if (p.left <= 60) o[0] += p.left; else { if (k > 0) o[0] += 25; if (k < f.hunks.length) o[1] += 25; }
+      renderBody(i);
+    } else if (dm) {
+      let r = dm; const open = dm.nextElementSibling.classList.contains("fold");
+      for (let n = +dm.dataset.count; n--; ) { r = r.nextElementSibling; r.classList.toggle("fold", !open); }
+      $("button", dm).setAttribute("aria-expanded", open);
+    } else if (num && num.textContent) copy(f.newPath + ":" + num.textContent);
   });
 
-  function renderBody(i) {
-    const f = files[i], body = cards[i].querySelector(".fbody");
-    const em = effMode(i);
-    const fb = cards[i].querySelector(".fullbtn"); if (fb) fb.classList.toggle("on", em === "full");
-    let h = "";
-    if (f.notes.length) h += `<div class="note">${esc(f.notes.join(" · "))}</div>`;
-    if (f.binary) h += `<div class="note">Archivo binario: no se muestra el contenido.</div>`;
-    else if (em === "full" && f.full != null) h += renderFull(f);
-    else if (!f.hunks.length) { if (!f.notes.length) h += `<div class="note">Sin cambios de contenido.</div>`; }
-    else {
-      if (em === "full") h += `<div class="note">Contenido completo no disponible${f.status === "D" ? " (archivo eliminado)" : f.fullNote ? " (" + esc(f.fullNote) + ")" : ""}; se muestra el diff.</div>`;
-      h += em === "split" ? renderSplit(f) : renderUnified(f);
-    }
-    body.innerHTML = h;
-    rendered.add(i);
-  }
-  function ensure(i) { if (!rendered.has(i) && !cards[i].classList.contains("collapsed")) renderBody(i); }
-  function toggle(i, force) {
-    const c = cards[i]; const collapse = force ?? !c.classList.contains("collapsed");
-    c.classList.toggle("collapsed", collapse);
-    if (!collapse) ensure(i);
-  }
-
-  // render perezoso: solo lo que está cerca del viewport
-  const io = new IntersectionObserver((ents) => {
-    for (const e of ents) if (e.isIntersecting) ensure(+e.target.id.slice(1));
-  }, { rootMargin: "1500px 0px" });
+  // solo se dibuja lo que está cerca de la pantalla
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && ensure(+e.target.id.slice(1))), { rootMargin: "1200px 0px" });
   cards.forEach((c) => io.observe(c));
-
-  // archivo activo en la sidebar
-  let active = -1;
-  const spy = new IntersectionObserver((ents) => {
-    for (const e of ents) if (e.isIntersecting) setActive(+e.target.id.slice(1));
-  }, { rootMargin: "-80px 0px -70% 0px" });
-  cards.forEach((c) => spy.observe(c));
+  // el archivo activo es el que está justo bajo la barra
+  let spying = false;
+  addEventListener("scroll", () => {
+    if (spying) return; spying = true;
+    requestAnimationFrame(() => {
+      spying = false; const y = barH() + 30, i = cards.findIndex((c) => !c.hidden && c.getBoundingClientRect().bottom > y);
+      if (i >= 0 && i !== active && cards[i].getBoundingClientRect().top < innerHeight * 0.4) setActive(i);
+    });
+  }, { passive: true });
   function setActive(i) {
-    if (active >= 0 && fl.children[active]) fl.children[active].classList.remove("active");
-    active = i; const li = fl.children[i];
-    if (li) { li.classList.add("active"); li.scrollIntoView({ block: "nearest" }); }
+    items[active]?.classList.remove("active"); active = i;
+    const it = items[i], r = it.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    it.classList.add("active");
+    if (r.top < n.top) nav.scrollTop += r.top - n.top - 30; else if (r.bottom > n.bottom) nav.scrollTop += r.bottom - n.bottom + 10;
+    draw();
   }
-  function goTo(i) {
-    if (i < 0 || i >= cards.length) return;
-    toggle(i, false);
-    cards[i].scrollIntoView({ behavior: "smooth", block: "start" });
-    setActive(i);
+  const barH = () => (getComputedStyle($(".toolbar")).position === "sticky" ? $(".toolbar").offsetHeight : 0);
+  let jump = 0;
+  for (const ev of ["wheel", "touchstart", "pointerdown"]) addEventListener(ev, () => jump++, { passive: true, capture: true });
+  function scrollToEl(el, pad) {
+    const me = ++jump, end = performance.now() + 350;
+    const go = () => { if (me !== jump) return; const d = el.getBoundingClientRect().top - pad; if (Math.abs(d) > 0.5) scrollBy({ top: d, behavior: "instant" }); if (performance.now() < end) requestAnimationFrame(go); };
+    go(); // al dibujarse los vecinos cambia el alto
+  }
+  function goTo(i) { if (!cards[i]) return; toggle(i, false); scrollToEl(cards[i], barH() + 10); setActive(i); }
+  function flash(el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1300); }
+  function goToLine(i, l) {
+    goTo(i);
+    const key = l.t === "-" ? "o" : "n", want = l[key];
+    let best = null, bd = Infinity;
+    for (const r of $$(`.ln[data-${key}]:not(.fold)`, cards[i])) { const d = Math.abs(r.dataset[key] - want); if (d < bd && r.offsetHeight) { bd = d; best = r; } }
+    if (best) { scrollToEl(best, innerHeight * 0.35); flash(best); }
+  }
+  const shown = (i) => !cards[i].hidden;
+  function stepFile(d) { let i = active + d; while (cards[i] && !shown(i)) i += d; if (cards[i]) goTo(i); }
+  function stepChange(d) {
+    const line = innerHeight * 0.35;
+    const starts = $$(".ln.x").filter((r) => r.offsetHeight && !(r.previousElementSibling?.classList.contains("x") && r.previousElementSibling.offsetHeight));
+    const pos = starts.map((r) => r.getBoundingClientRect().top);
+    const k = d > 0 ? pos.findIndex((y) => y > line + 4) : pos.findLastIndex((y) => y < line - 4);
+    if (k < 0) return stepFile(d);
+    scrollToEl(starts[k], line); flash(starts[k]);
   }
 
-  const tbSize = () => document.documentElement.style.setProperty("--tb", $(".toolbar").offsetHeight + "px");
-  tbSize(); addEventListener("resize", tbSize);
+  // ---------- vistos ----------
+  function setSeen(i, on) {
+    const h = files[i].hash;
+    if (on) seen.add(h); else seen.delete(h);
+    store.set("seen", [...seen].slice(-800));
+    toggle(i, on); paintSeen();
+    if (on && files.every((f) => seen.has(f.hash))) { scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" }); luz?.again(); toast("Todo visto"); }
+  }
+  function paintSeen() {
+    let n = 0;
+    files.forEach((f, i) => { const s = seen.has(f.hash); n += s; items[i].classList.toggle("seen", s); cards[i].classList.toggle("seen", s); $('[data-a="seen"]', cards[i]).setAttribute("aria-pressed", s); });
+    $("#progress span").textContent = n && n === files.length ? "Todo visto" : `${n} de ${plural(files.length, "archivo visto", "archivos vistos")}`;
+    $("#progress i").style.setProperty("--p", files.length ? n / files.length : 0);
+    draw();
+  }
 
-  // ---------- controles ----------
-  const DEFAULTS = { lines: "all", kind: "all", context: true, blank: true, tags: true };
-  const st = Object.assign({}, DEFAULTS, store.get("filters", {}));
-  const LABELS = {
-    lines: { add: "+ solo agregadas", del: "− solo eliminadas" },
-    kind: { code: "solo código", comment: "solo comentarios" },
-    context: { false: "sin contexto" }, blank: { false: "sin blancos" },
-  };
-  const segOn = (id, v) => document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", b.dataset.v === v));
-  function applyFilters() {
-    store.set("filters", st);
-    const b = document.body.classList;
-    b.toggle("only-add", st.lines === "add"); b.toggle("only-del", st.lines === "del");
-    b.toggle("hide-comments", st.kind === "code"); b.toggle("only-comments", st.kind === "comment");
-    b.toggle("only-changes", !st.context); b.toggle("hide-blank", !st.blank); b.toggle("no-tags", !st.tags);
-    segOn("lines", st.lines); segOn("kind", st.kind);
-    document.querySelectorAll(".pill").forEach((p) => p.classList.toggle("on", !!st[p.dataset.k]));
-    updateStatus();
-  }
-  function updateStatus() {
-    const shown = cards.filter((c) => getComputedStyle(c).display !== "none").length;
-    const act = Object.keys(LABELS).filter((k) => st[k] !== DEFAULTS[k]);
-    let h = `Mostrando <b>${shown}</b> de ${cards.length} archivos`;
-    if (act.length) {
-      h += " · " + act.map((k) => `<span class="fchip">${LABELS[k][String(st[k])]}<button data-reset="${k}" title="Quitar filtro">✕</button></span>`).join("");
-      h += `<button class="clear" id="clear" title="Esc">Limpiar filtros</button>`;
-    }
-    $("#status").innerHTML = h;
-    tbSize();
-  }
-  const clearFilters = () => { Object.assign(st, DEFAULTS, { tags: st.tags }); applyFilters(); };
-  $("#status").addEventListener("click", (e) => {
-    const r = e.target.closest("[data-reset]");
-    if (r) { st[r.dataset.reset] = DEFAULTS[r.dataset.reset]; applyFilters(); }
-    else if (e.target.id === "clear") clearFilters();
+  // ---------- radiografía ----------
+  const cv = $("#xray"), cx = cv.getContext("2d"), tip = $("#map .tip");
+  let lay = null, hover = null, spot = null, t0 = 0, queued = false;
+  const CAP = 500;
+  const xray = files.map((f) => {
+    const dels = [], all = []; let hk = 0;
+    for (const h of f.hunks) dels.push(...h.lines);
+    if (f.text && f.text.length + f.del <= CAP && !NOISY.test(f.newPath)) {
+      let n = 1;
+      for (const h of f.hunks) { while (n < h.ns) { all.push({ t: " ", k: "code", s: f.text[n - 1], n }); n++; } all.push(...h.lines); n = h.ne; }
+      while (n <= f.text.length) { all.push({ t: " ", k: "code", s: f.text[n - 1], n }); n++; }
+    } else all.push(...dels);
+    const step = all.length / CAP;
+    const pick = step > 1 ? Array.from({ length: CAP }, (_, i) => { const s = all.slice(Math.floor(i * step), Math.max(Math.floor(i * step) + 1, Math.floor((i + 1) * step))); return s.find((l) => l.t !== " ") || s[0]; }) : all;
+    return pick.map((l) => { const s = l.s.replace(/\t/g, "    ").trimEnd(), ind = s.length - s.trimStart().length; return { l, x: Math.min(ind, 50), w: Math.max(l.t === " " ? 0 : 5, Math.min(s.length - ind, 84 - Math.min(ind, 50))) }; });
   });
-  const setF = (k, v) => { st[k] = v; applyFilters(); };
-  document.querySelectorAll("#lines button").forEach((b) => (b.onclick = () => setF("lines", b.dataset.v)));
-  document.querySelectorAll("#kind button").forEach((b) => (b.onclick = () => setF("kind", b.dataset.v)));
-  document.querySelectorAll(".pill").forEach((p) => (p.onclick = () => setF(p.dataset.k, !st[p.dataset.k])));
-
-  const setMode = (m) => {
-    mode = m; store.set("mode", m);
-    segOn("mode", m);
-    rendered.clear(); fileMode = {};
-    cards.forEach((c) => { c.querySelector(".fbody").innerHTML = ""; });
-    cards.forEach((c, i) => { const r = c.getBoundingClientRect(); if (r.bottom > -1500 && r.top < innerHeight + 1500) ensure(i); });
+  const wide = xray.map((ls) => ls.reduce((m, q) => Math.max(m, q.x + q.w), 8)); // ancho real de cada archivo
+  function layout() {
+    const W = cv.clientWidth, H = 230;
+    if (!W) return;
+    let s = 2.7, fs, total;
+    for (; ; s *= 0.94) {
+      const lh = 3 * s, u = 0.95 * s, gap = Math.max(1, 24 * Math.min(1, s)), per = Math.max(1, Math.floor(H / lh));
+      let x = 0; fs = xray.map((ls, i) => { if (!ls.length) return null; const cols = Math.ceil(ls.length / per), cw = wide[i] * u, r = { i, x, cw, w: Math.max(cols * cw + (cols - 1) * 5 * s, 64 * Math.min(1, s)) }; x += r.w + gap; return r; }).filter(Boolean);
+      total = x - gap;
+      if (total <= W || s < 0.03) { lay = { s, u, lh, per, fs, W, H: Math.max(24, Math.min(H, Math.max(1, ...xray.map((l) => l.length)) * lh)) }; break; }
+    }
+    const dpr = devicePixelRatio || 1, h = Math.ceil(lay.H) + 24;
+    cv.width = W * dpr; cv.height = h * dpr; cv.style.height = h + "px"; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    luz?.build();
+  }
+  // Un punto de luz por carácter: llegan sueltos y se reúnen hasta formar cada archivo.
+  // Sin WebGL queda la versión de trazos que dibuja paintMap.
+  function makeLuz() {
+    const c = $("#luz"), gl = c.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) return null;
+    const VS = `attribute vec4 a; attribute vec2 b; attribute float al;
+      uniform vec2 res, ptr; uniform float t, dpr, size, stir; uniform mediump float dark; uniform vec3 col[5]; varying vec4 v; varying float core;
+      float h(float n) { return fract(sin(n * 91.7) * 43758.5); }
+      void main() {
+        float k = b.x, seed = a.z, chg = step(.5, k), del = step(2.5, k);
+        float e = clamp((t - seed * .7 - a.x / res.x * .7 - chg * .25) / 1.35, 0., 1.); e = 1. - pow(1. - e, 4.);
+        vec2 from = vec2(h(seed + .13) * res.x, h(seed + .71) * res.y * 1.5 - res.y * .2);
+        float w = (1. - e) * 3.; vec2 d = from - a.xy;
+        vec2 p = a.xy + (d * cos(w) + vec2(-d.y, d.x) * sin(w) * .35) * (1. - e);
+        float ember = del * step(.93, h(seed + .37)), f = fract(t * .09 + h(seed + .5));
+        p += ember * e * vec2(sin(t * .8 + seed * 40.) * 5. * f, f * 46.);
+        vec2 q = p - ptr; float r = length(q) + .001;
+        p += q / r * exp(-r * r / 1500.) * 13. * stir;
+        p += vec2(sin(t * .7 + seed * 50.), cos(t * .6 + seed * 70.)) * .28 * chg;
+        float tw = 1. + chg * .3 * sin(t * 1.6 + seed * 60.);
+        gl_Position = vec4(p.x / res.x * 2. - 1., 1. - p.y / res.y * 2., 0., 1.);
+        gl_PointSize = size * dpr * (chg > .5 ? 3.4 : 1.);
+        core = chg > .5 ? .36 : 1.;
+        vec3 cc = k < .5 ? col[0] : k < 1.5 ? col[1] : k < 2.5 ? col[2] : k < 3.5 ? col[3] : col[4];
+        v = vec4(cc, al * smoothstep(0., .25, e) * (chg > .5 ? tw : mix(.24, .34, dark)) * (1. - ember * f) );
+      }`;
+    const FS = `precision mediump float; varying vec4 v; varying float core; uniform float dark, glow;
+      void main() { float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard;
+        float body = core > .9 ? 1. : smoothstep(core + .14, core - .06, r);
+        float halo = core > .9 ? 0. : (1. - r) * (1. - r) * mix(.05, .2, dark) * glow;
+        // el cuerpo tapa y solo el halo suma: así muchos puntos juntos conservan su color
+        gl_FragColor = vec4(v.rgb * min(1., body + halo), body + halo * mix(1., .25, dark)) * min(1., v.a); }`;
+    const pr = gl.createProgram();
+    for (const [ty, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const sh = gl.createShader(ty); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(pr, sh); }
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    const U = (n) => gl.getUniformLocation(pr, n), u = Object.fromEntries(["res", "ptr", "t", "dpr", "size", "stir", "dark", "glow", "col"].map((n) => [n, U(n)]));
+    const bufs = [["a", 4], ["b", 2], ["al", 1]].map(([n, z]) => { const loc = gl.getAttribLocation(pr, n), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, z, gl.FLOAT, false, 0, 0); return buf; });
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const KIND = { cx: 0, ac: 1, ab: 1, am: 2, dc: 3, db: 3, dm: 4 }, NAME = [null, "ac", "am", "dc", "dm"], PX = 32, PY = 30;
+    let n = 0, file, kind, sig = "", born = 0, on = false, raf = 0, stir = 0, ptr = [-999, -999], colors, dark = 1;
+    const rgb = (x) => { const m = x.trim().slice(1); return [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16) / 255); };
+    function build() {
+      const { s, u: uw, lh, per, fs } = lay; let total = 0;
+      for (const ls of xray) for (const q of ls) total += q.w;
+      const keep = Math.min(1, 150000 / (total || 1)), A = [], B = []; file = []; kind = [];
+      let z = 0; const rnd = () => { z = (z * 16807 + 11) % 2147483647; return z / 2147483647; }; z = 7;
+      for (const r of fs) xray[r.i].forEach(({ l, x, w }, k) => {
+        const X = r.x + Math.floor(k / per) * (r.cw + 5 * s) + PX, Y = (k % per) * lh + lh / 2 + PY, kd = KIND[color(l)], str = l.s.replace(/\t/g, "    ");
+        for (let i = 0; i < w; i++) {
+          if (l.k !== "blank" && (str[x + i] || " ") === " ") continue;
+          if (l.k === "blank" && !kd) break;
+          const sd = rnd(); if (sd > keep && !(kd && sd < keep * 2)) continue;
+          A.push(X + (x + i + 0.5) * uw, Y, rnd(), 0); B.push(kd, 0); file.push(r.i); kind.push(kd);
+        }
+      });
+      n = file.length; sig = "";
+      [A, B].forEach((d, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); });
+      const dpr = Math.max(2, devicePixelRatio || 1); c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr; gl.viewport(0, 0, c.width, c.height);
+      gl.uniform2f(u.res, c.clientWidth, c.clientHeight); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.size, Math.max(1, Math.min(uw * 1.05, lh * 0.7))); gl.uniform1f(u.glow, Math.max(0.12, Math.min(1, uw * uw * 0.8)));
+      tint(); wake();
+    }
+    // brillo de cada archivo según lo que se mira, se filtra o ya se vio
+    function tint() {
+      if (!n) return;
+      const th = document.documentElement.dataset.theme, a = files.map((f, i) => (!shown(i) ? 0.1 : hover && hover.i !== i ? 0.4 : seen.has(f.hash) ? 0.35 : 1));
+      const now = a.join() + spot + th; if (now === sig) return; sig = now;
+      const d = new Float32Array(n);
+      for (let i = 0; i < n; i++) d[i] = a[file[i]] * (spot && kind[i] && NAME[kind[i]] !== spot ? 0.1 : 1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufs[2]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
+      const css = getComputedStyle(document.documentElement);
+      colors = ["--text", "--add", "--adc", "--del", "--dec"].flatMap((x) => rgb(css.getPropertyValue(x))); dark = th === "dark" ? 1 : 0;
+      wake();
+    }
+    function frame(now) {
+      raf = 0; born ||= now;
+      stir += ((hover && !calm.matches ? 1 : 0) - stir) * 0.1;
+      if (hover) ptr = [hover.x + PX, hover.y + PY];
+      gl.uniform1f(u.t, calm.matches ? 60 : (now - born) / 1000); gl.uniform1f(u.stir, stir); gl.uniform2f(u.ptr, ...ptr); gl.uniform1f(u.dark, dark); gl.uniform3fv(u.col, colors);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, n);
+      if (on && !calm.matches) wake();
+    }
+    const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) wake(); }).observe(c);
+    c.addEventListener("webglcontextlost", () => { luz = null; c.hidden = true; draw(); });
+    return { build, tint, again: () => { born = 0; wake(); } };
+  }
+  let luz = null; try { luz = makeLuz(); } catch {}
+  const draw = () => { if (!queued) { queued = true; requestAnimationFrame(paintMap); } };
+  function paintMap(now) {
+    queued = false; if (!lay || !files.length) return;
+    const css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+    const col = { "cx": v("--map-ctx"), ac: v("--add"), am: v("--adc"), ab: v("--add"), dc: v("--del"), dm: v("--dec"), db: v("--del") };
+    t0 ||= now;
+    const p = calm.matches ? 1 : Math.min(1, (now - t0) / 1300), ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+    const { s, u, lh, per, W, H } = lay, thick = Math.max(1, lh * 0.62);
+    cx.clearRect(0, 0, W, H + 30);
+    for (const r of lay.fs) {
+      const base = !shown(r.i) ? 0.12 : hover && hover.i !== r.i ? 0.4 : seen.has(files[r.i].hash) ? 0.35 : 1;
+      if (luz) { if (hover && hover.i === r.i && hover.l) { const k = xray[r.i].findIndex((q) => q.l === hover.l); cx.globalAlpha = 0.9; cx.fillStyle = v("--text"); cx.fillRect(r.x + Math.floor(k / per) * (r.cw + 5 * s) - 6, (k % per) * lh, 2, Math.max(3, lh)); } }
+      else for (const pass of [0, 1]) xray[r.i].forEach(({ l, x, w }, k) => {
+        if ((l.t !== " ") !== !!pass || !w) return;
+        const X = r.x + Math.floor(k / per) * (r.cw + 5 * s) + x * u, Y = (k % per) * lh, c = color(l);
+        const e = pass ? ease((p - 0.35 - (X / W) * 0.35) / 0.3) : ease((p - (X / W) * 0.45) / 0.3);
+        if (!e) return;
+        cx.globalAlpha = base * (spot && pass && spot !== c ? 0.12 : 1) * (c === "ab" || c === "db" ? 0.4 : 1) * (pass ? 1 : e);
+        cx.fillStyle = col[c]; cx.fillRect(X, Y, Math.max(1, w * u * e), thick);
+        if (hover && hover.l === l) { cx.globalAlpha = 1; cx.fillStyle = v("--text"); cx.fillRect(r.x + Math.floor(k / per) * (r.cw + 5 * s), Y - 1, r.cw, Math.max(2, thick + 1)); }
+      });
+      const on = r.i === active || (hover && hover.i === r.i);
+      cx.globalAlpha = p * (shown(r.i) ? 1 : 0.3); cx.fillStyle = on ? v("--text") : v("--muted");
+      if (on) cx.fillRect(r.x, H + 4, r.w, 1.5);
+      cx.font = `12px ${v("--sans")}`;
+      let name = baseOf(files[r.i].newPath);
+      if (r.w > 44) { if (cx.measureText(name).width > r.w) { while (name && cx.measureText(name + "…").width > r.w) name = name.slice(0, -1); name += "…"; } cx.fillText(name, r.x, H + 20); }
+    }
+    cx.globalAlpha = 1; luz?.tint(); if (p < 1) draw();
+  }
+  function hit(e) {
+    const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    let r = null; for (const f of lay.fs) if (x >= f.x - 4 && x <= f.x + f.w + 4) { r = f; if (x <= f.x + f.w) break; }
+    if (!r) return null;
+    const { lh, s, per } = lay, k = Math.max(0, Math.floor((x - r.x) / (r.cw + 5 * s))) * per + Math.min(per - 1, Math.floor(y / lh));
+    return { i: r.i, l: y < lay.H && xray[r.i][k] ? xray[r.i][k].l : null, x, y };
+  }
+  cv.onpointermove = (e) => {
+    hover = lay && hit(e); tip.hidden = !hover;
+    if (hover) {
+      const f = files[hover.i], l = hover.l;
+      tip.innerHTML = `${esc(f.newPath)}${l ? `:${l.n ?? l.o}` : ""}${l && l.s.trim() ? `<code>${esc(sign(l) + " " + l.s.trim().slice(0, 160))}</code>` : ""}`;
+      tip.style.left = Math.max(0, Math.min(hover.x + 14, cv.clientWidth - tip.offsetWidth)) + "px"; tip.style.top = hover.y + 20 + "px";
+    }
+    draw();
   };
-  document.querySelectorAll("#mode button").forEach((b) => (b.onclick = () => setMode(b.dataset.v)));
-  setMode(mode);
-  applyFilters();
-  $("#b-collapse").onclick = () => cards.forEach((_, i) => toggle(i, true));
-  $("#b-expand").onclick = () => cards.forEach((c) => { c.classList.remove("collapsed"); io.unobserve(c); io.observe(c); });
+  cv.onpointerleave = () => { hover = null; tip.hidden = true; draw(); };
+  cv.onclick = (e) => { const h = lay && hit(e); if (h) h.l ? goToLine(h.i, h.l) : goTo(h.i); };
+  $("#legend").onpointerover = (e) => { const b = e.target.closest("button"); spot = b ? ["ac", "am", "dc", "dm"][b.dataset.i] : null; draw(); };
+  $("#legend").onpointerleave = () => { spot = null; draw(); };
+  $("#legend").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const [s, k] = LEG[b.dataset.i], same = st.lines === s && st.kind === k;
+    st.lines = same ? "all" : s; st.kind = same ? "all" : k; applyFilters();
+  };
 
+  // ---------- filtros ----------
+  const DEF = { lines: "all", kind: "all", context: true, blank: true, tags: false, wrap: true };
+  const st = { ...DEF, ...store.get("filters2", {}) };
+  const on = (id, v) => $$(`#${id} button`).forEach((b) => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); });
+  function applyFilters() {
+    store.set("filters2", st);
+    const c = { "f-add": st.lines === "add", "f-del": st.lines === "del", "f-code": st.kind === "code", "f-com": st.kind === "comment", "f-noctx": !st.context, "f-noblank": !st.blank, "no-tags": !st.tags, nowrap: !st.wrap };
+    for (const k in c) document.body.classList.toggle(k, c[k]);
+    on("lines", st.lines);
+    $$("#pop [data-k]").forEach((x) => (x.checked = st[x.dataset.k]));
+    $$("#pop [name=kind]").forEach((x) => (x.checked = x.value === st.kind));
+    const q = $("#filter").value.toLowerCase().trim(); let n = 0;
+    files.forEach((f, i) => {
+      const ls = st.lines, kd = st.kind, s = ls === "all" ? ["add", "del"] : [ls];
+      const has = (k) => s.some((x) => f.stats[x][k]);
+      const ok = (!q || (f.newPath + " " + f.oldPath).toLowerCase().includes(q)) && (kd === "comment" ? has("comment") : ls === "all" || has("code") || has("comment") || has("blank"));
+      cards[i].hidden = items[i].hidden = !ok; n += ok;
+    });
+    for (const g of nav.children) g.hidden = !g.querySelector(".item:not([hidden])");
+    const what = [q && `«${q}»`, st.lines !== "all" && (st.lines === "add" ? "solo agregado" : "solo eliminado"), st.kind !== "all" && (st.kind === "code" ? "solo código" : "solo comentarios"), !st.context && "sin contexto", !st.blank && "sin líneas en blanco"].filter(Boolean);
+    $("#status").hidden = !what.length;
+    $("#status").innerHTML = `${n} de ${plural(files.length, "archivo", "archivos")}: ${esc(what.join(", "))} <button>Quitar filtros</button>`;
+    sizeBar(); draw();
+  }
+  const clear = () => { Object.assign(st, { lines: "all", kind: "all", context: true, blank: true }); $("#filter").value = ""; applyFilters(); };
+  const flip = (k, v) => { st[k] = st[k] === v ? "all" : v; applyFilters(); };
+  const sizeBar = () => document.documentElement.style.setProperty("--tb", $(".toolbar").offsetHeight - 1 + "px");
+  $("#status").onclick = (e) => { if (e.target.tagName === "BUTTON") clear(); };
+  $("#filter").oninput = applyFilters;
+  $("#lines").onclick = (e) => { if (e.target.dataset.v) { st.lines = e.target.dataset.v; applyFilters(); } };
+  $("#pop").onchange = (e) => { const x = e.target; if (x.name === "kind") st.kind = x.value; else st[x.dataset.k] = x.checked; applyFilters(); };
+  const menu = (open) => { $("#pop").hidden = !open; $("#b-menu").setAttribute("aria-expanded", open); };
+  $("#b-menu").onclick = () => menu($("#pop").hidden);
+  document.addEventListener("click", (e) => { if (!e.target.closest(".menu")) menu(false); });
+  $("#b-collapse").onclick = () => { cards.forEach((_, i) => toggle(i, true)); menu(false); };
+  $("#b-expand").onclick = () => { cards.forEach((c) => { c.classList.remove("collapsed"); io.unobserve(c); io.observe(c); }); menu(false); };
+
+  // ---------- vistas ----------
+  let playT;
+  const setWhen = (w, fly) => {
+    clearTimeout(playT); on("when", w);
+    const B = document.body.classList, was = B.contains("before") ? "before" : "after";
+    if (fly && w !== was && !calm.matches) return flight(w);
+    endFlight(); B.add("still"); B.toggle("before", w === "before"); void document.body.offsetHeight; B.remove("still");
+  };
+
+  // El código que se va se deshace en luz, y esa misma luz arma el que llega.
+  let flying = 0;
+  const vc = $("#vuelo"), vx = vc.getContext("2d");
+  function endFlight() { cancelAnimationFrame(flying); flying = 0; vc.hidden = true; document.body.classList.remove("flying"); document.documentElement.style.overflowAnchor = ""; }
+  function flight(w) {
+    endFlight();
+    const B = document.body.classList, back = w === "before", gone = back ? "add" : "del", come = back ? "del" : "add";
+    const inView = (b, dy = 0) => b.height > 2 && b.bottom + dy > 0 && b.top + dy < innerHeight;
+    const css = getComputedStyle(document.documentElement);
+    const ink = Object.fromEntries([["ac", "--add"], ["ab", "--add"], ["am", "--adc"], ["dc", "--del"], ["db", "--del"], ["dm", "--dec"]].map(([k, v]) => [k, css.getPropertyValue(v).trim().slice(1).match(/../g).map((x) => parseInt(x, 16))]));
+    const probe = document.createElement("span"); probe.style.cssText = "font:13px/1.6 var(--mono);position:absolute;visibility:hidden"; probe.textContent = "0".repeat(100); document.body.append(probe);
+    const cw = probe.offsetWidth / 100; probe.remove();
+    // solo se anima lo que está en pantalla; el resto cambia de inmediato
+    $$(".row.v").forEach((x) => x.classList.remove("v"));
+    const near = cards.filter((c) => { const b = c.getBoundingClientRect(); return b.bottom > -innerHeight && b.top < innerHeight * 2; });
+    const rows = near.flatMap((c) => $$(".row", c)), live = [];
+    // varios puntos por carácter, en el lugar donde se ve
+    const points = (type, dy) => {
+      const out = [];
+      for (const row of rows) {
+        if (!row.classList.contains(type)) continue;
+        const box = row.getBoundingClientRect(); if (!inView(box, dy)) continue;
+        live.push(row);
+        const P = $("p", row), b = P.getBoundingClientRect(), txt = P.firstChild ? P.textContent.replace(/\t/g, "    ") : "", per = Math.max(8, Math.floor((b.width - 12) / cw)), c = ink[row.classList[[...row.classList].findIndex((k) => ink[k])]];
+        for (let i = 0; i < txt.length && i < 600; i++) if (txt[i] !== " ") for (let k = 0; k < 3; k++) out.push([b.left + ((i % per) + Math.random()) * cw, b.top + dy + (Math.floor(i / per) + 0.28 + Math.random() * 0.46) * 20.8, c]);
+      }
+      return out;
+    };
+    const anchor = rows.find((x) => { if (x.classList.contains("add") || x.classList.contains("del")) return false; const b = x.getBoundingClientRect(); return b.height && b.top > 60 && b.top < innerHeight; });
+    const top = () => (anchor ? anchor.getBoundingClientRect().top : 0), y0 = top(), scroll0 = scrollY;
+    document.documentElement.style.overflowAnchor = "none";
+    let from = points(gone, 0);
+    // se mide el final sin mostrarlo
+    B.add("still"); B.toggle("before", back); void document.body.offsetHeight;
+    const dy = y0 - top(); let to = points(come, dy);
+    B.toggle("before", !back); void document.body.offsetHeight; scrollTo({ top: scroll0, behavior: "instant" });
+    live.forEach((x) => x.classList.add("v")); B.remove("still"); B.add("flying"); void document.body.offsetHeight; B.toggle("before", back);
+    const thin = (a, n) => (a.length > n ? a.filter((_, i) => Math.floor((i * n) / a.length) !== Math.floor(((i - 1) * n) / a.length)) : a);
+    from = thin(from, 7000); to = thin(to, 7000);
+    const n = Math.max(from.length, to.length), rnd = Math.random, parts = [];
+    for (let i = 0; i < n; i++) {
+      // en orden de lectura: cada línea se convierte en la que ocupa su lugar
+      const a = from.length ? from[Math.floor((i * from.length) / n)] : null, b = to.length ? to[Math.floor((i * to.length) / n)] : null;
+      const extra = rnd() * 6.283, R = 60 + rnd() * 170;
+      parts.push({ a: a || [b[0] + Math.cos(extra) * R, b[1] + Math.sin(extra) * R, b[2]], b: b || [a[0] + (rnd() - 0.5) * 90, a[1] + 120 + rnd() * 260, a[2]], lost: !b, born: !a, d: rnd() * 0.2, k: (rnd() - 0.5) * 2, z: 1 + rnd() * rnd() * 2.2 });
+    }
+    const dpr = Math.min(2, devicePixelRatio || 1), dark = document.documentElement.dataset.theme === "dark";
+    vc.hidden = false; vc.width = innerWidth * dpr; vc.height = innerHeight * dpr; vx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    vx.globalCompositeOperation = dark ? "lighter" : "source-over";
+    // cada color se dibuja una vez como un punto con halo y se estampa
+    const stamps = new Map();
+    const stamp = (c) => {
+      const k = c.map((v) => Math.round(v / 20) * 20).join(); let m = stamps.get(k);
+      if (!m) {
+        m = document.createElement("canvas"); m.width = m.height = 32; const x = m.getContext("2d"), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+        g.addColorStop(0, `rgba(${k},1)`); g.addColorStop(0.2, `rgba(${k},1)`); g.addColorStop(0.34, `rgba(${k},${dark ? 0.26 : 0.12})`); g.addColorStop(1, `rgba(${k},0)`);
+        x.fillStyle = g; x.fillRect(0, 0, 32, 32); stamps.set(k, m);
+      }
+      return m;
+    };
+    let start = 0;
+    const step = (now) => {
+      start ||= now; const t = (now - start) / 1150;
+      if (anchor) scrollBy({ top: top() - y0, behavior: "instant" });
+      vx.clearRect(0, 0, innerWidth, innerHeight);
+      for (const q of parts) {
+        const e0 = Math.max(0, Math.min(1, (t - q.d) / 0.72)), e = e0 < 0.5 ? 4 * e0 ** 3 : 1 - Math.pow(-2 * e0 + 2, 3) / 2, arc = Math.sin(e * Math.PI);
+        const X = q.b[0] - q.a[0], Y = q.b[1] - q.a[1], L = Math.min(1, 90 / (Math.hypot(X, Y) + 1));
+        const x = q.a[0] + X * e + arc * (q.k * 46 - Y * L * 0.5), y = q.a[1] + Y * e + arc * (Math.sin(q.k * 5) * 34 + X * L * 0.5);
+        const al = Math.min(1, t * 9) * (q.lost ? 1 - e : 1) * (q.born ? Math.min(1, e * 3) : 1) * (t > 0.84 ? Math.max(0, 1 - (t - 0.84) / 0.26) : 1);
+        if (al <= 0.01) continue;
+        const c = q.a[2], g = q.b[2], z = q.z * (1 + arc * 1.1);
+        const h = z * 2.6;
+        vx.globalAlpha = al; vx.drawImage(stamp(c.map((v, i) => v + (g[i] - v) * e)), x - h, y - h, h * 2, h * 2);
+      }
+      if (t < 1.12) flying = requestAnimationFrame(step); else endFlight();
+    };
+    flying = requestAnimationFrame(step);
+  }
+  function setMode(m) {
+    if (!["unified", "split", "full", "morph"].includes(m)) m = "unified";
+    const line = barH() + 40, read = cards.find((c) => !c.hidden && c.getBoundingClientRect().bottom > line), y = read ? read.getBoundingClientRect() : null, stay = y && scrollY > 0 && y.top < line;
+    mode = m; store.set("mode", m); on("mode", m); $("#when").hidden = m !== "morph";
+    for (const k in fileMode) delete fileMode[k];
+    rendered.clear();
+    // conserva el alto mientras se vuelve a dibujar, para no perder el lugar
+    cards.forEach((c, i) => { const r = c.getBoundingClientRect(), b = $(".fbody", c); if (r.bottom > -1200 && r.top < innerHeight + 1200) ensure(i); else if (b.innerHTML) { b.style.minHeight = b.offsetHeight + "px"; b.innerHTML = ""; } io.unobserve(c); io.observe(c); });
+    setWhen(m === "morph" && !calm.matches ? "before" : "after");
+    if (stay) scrollToEl(read, Math.max(y.top, barH() + 10));
+    if (m === "morph" && !calm.matches) playT = setTimeout(() => setWhen("after", true), 900);
+    sizeBar();
+  }
+  $("#mode").onclick = (e) => { if (e.target.dataset.v) setMode(e.target.dataset.v); };
+  $("#when").onclick = (e) => { if (e.target.dataset.v) setWhen(e.target.dataset.v, true); };
+  const theme = (t) => {
+    if (t) { document.documentElement.dataset.theme = t; store.set("theme", t); }
+    $("#b-theme").textContent = document.documentElement.dataset.theme === "dark" ? "Claro" : "Oscuro"; draw();
+  };
+  const flipTheme = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  $("#b-theme").onclick = flipTheme;
+  const help = $("#help"); $("#b-help").onclick = () => help.showModal();
+  help.onclick = (e) => { if (e.target === help) help.close(); };
+
+  theme(); setMode(mode); applyFilters(); paintSeen(); layout(); draw();
+  new ResizeObserver(() => { sizeBar(); if (!lay || lay.W !== cv.clientWidth) { layout(); draw(); } }).observe($("main"));
+
+  const cur = () => Math.max(0, active);
+  const KEYS = {
+    j: () => stepFile(1), k: () => stepFile(-1), n: () => stepChange(1), p: () => stepChange(-1),
+    x: () => toggle(cur()), f: () => toggleFull(cur()), s: () => setMode(mode === "split" ? "unified" : "split"),
+    v: () => { const i = cur(), y = !seen.has(files[i].hash); setSeen(i, y); if (y) { active = i; stepFile(1); } },
+    b: () => (mode === "morph" ? setWhen(document.body.classList.contains("before") ? "after" : "before", true) : setMode("morph")),
+    a: () => flip("lines", "add"), d: () => flip("lines", "del"), c: () => flip("kind", "code"), o: () => flip("kind", "comment"),
+    t: flipTheme, "?": () => help.showModal(), "/": () => $("#filter").focus(), Escape: () => ($("#pop").hidden ? clear() : menu(false)),
+  };
   document.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT") { if (e.key === "Escape") e.target.blur(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === "j") goTo(Math.min(active + 1, cards.length - 1));
-    else if (e.key === "k") goTo(Math.max(active - 1, 0));
-    else if (e.key === "x" && active >= 0) toggle(active);
-    else if (e.key === "s") setMode(mode === "split" ? "unified" : "split");
-    else if (e.key === "f" && active >= 0) toggleFull(active);
-    else if (e.key === "c") setF("kind", st.kind === "code" ? "all" : "code");
-    else if (e.key === "o") setF("kind", st.kind === "comment" ? "all" : "comment");
-    else if (e.key === "a") setF("lines", st.lines === "add" ? "all" : "add");
-    else if (e.key === "d") setF("lines", st.lines === "del" ? "all" : "del");
-    else if (e.key === "Escape") clearFilters();
-    else if (e.key === "/") { e.preventDefault(); $("#filter").focus(); }
-    else return;
+    if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.id === "filter") { if (e.key === "Escape") { clear(); e.target.blur(); } else if (e.key === "Enter") { const i = cards.findIndex((_, k) => shown(k)); if (i >= 0) { e.target.blur(); goTo(i); } } return; }
+    if (!files.length || !Object.hasOwn(KEYS, e.key)) return;
+    e.preventDefault(); KEYS[e.key]();
   });
 })();
 </script>
