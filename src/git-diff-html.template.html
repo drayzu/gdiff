@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%2312181c'/%3E%3Cpath d='M3 5h7M3 8h4' stroke='%23f2707a' stroke-width='1.8'/%3E%3Cpath d='M6 11h7' stroke='%234fc98a' stroke-width='1.8'/%3E%3C/svg%3E">
 <script>
-  // antes de pintar, para que no parpadee
+  // before the first paint, so it does not flicker
   (() => {
     let t = null;
     try { t = JSON.parse(localStorage.getItem("gdiff.theme")); } catch {}
@@ -14,7 +14,7 @@
   })();
 </script>
 <style>
-/* La interfaz no tiene color propio: verde, azul, rojo y ámbar solo significan cambios. */
+/* The interface has no color of its own: green, blue, red and amber only ever mean changes. */
 :root {
   color-scheme: light;
   --bg: #f3f6f5; --panel: #ffffff; --panel2: #e9eeec; --line: #d6dedb; --text: #17201f; --muted: #586665;
@@ -48,7 +48,7 @@ button { cursor: pointer; }
 .layout { display: grid; grid-template-columns: 288px minmax(0, 1fr); min-height: 100vh; }
 .plus { color: var(--add); } .minus { color: var(--del); }
 
-/* ---- lateral ---- */
+/* ---- sidebar ---- */
 aside { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
 .brand { padding: 20px 20px 14px; }
 .brand h1 { font-size: 17px; line-height: 1.3; font-weight: 650; margin: 0; overflow-wrap: anywhere; }
@@ -71,13 +71,13 @@ aside { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: 
 .progress i { display: block; height: 3px; border-radius: 2px; margin-top: 8px; background: var(--panel2); overflow: hidden; }
 .progress i::after { content: ""; display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--text); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
 
-/* ---- encabezado ---- */
+/* ---- header ---- */
 main { min-width: 0; padding: 30px 32px 45vh; overflow-x: clip; }
 .lead { font-size: clamp(24px, 3vw, 38px); line-height: 1.15; font-weight: 650; letter-spacing: -.02em; margin: 0; text-wrap: balance; font-variant-numeric: tabular-nums; }
 .desc { color: var(--muted); margin: 10px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
 .map { position: relative; margin: 26px 0 0; }
 .map canvas { display: block; width: 100%; cursor: pointer; position: relative; }
-.map #luz { position: absolute; left: -32px; top: -30px; width: calc(100% + 64px); height: calc(100% + 30px); pointer-events: none; }
+.map #swarm { position: absolute; left: -32px; top: -30px; width: calc(100% + 64px); height: calc(100% + 30px); pointer-events: none; }
 .tip { position: absolute; z-index: 9; pointer-events: none; max-width: min(520px, 90%); padding: 8px 11px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 12.5px; }
 .tip code { display: block; font: 12px var(--mono); margin-top: 3px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 14px 0 20px -8px; }
@@ -86,7 +86,7 @@ main { min-width: 0; padding: 30px 32px 45vh; overflow-x: clip; }
 .legend b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .legend i { width: 14px; height: 4px; border-radius: 2px; }
 
-/* ---- controles ---- */
+/* ---- controls ---- */
 .toolbar { position: sticky; top: 0; z-index: 6; margin: 0 -32px; padding: 10px 32px; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-bottom: 1px solid var(--line); }
 .seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--panel2); }
 .seg button { border: 0; background: none; padding: 4px 11px; border-radius: 7px; color: var(--muted); white-space: nowrap; }
@@ -107,7 +107,7 @@ main { min-width: 0; padding: 30px 32px 45vh; overflow-x: clip; }
 #status button { border: 0; background: none; padding: 0; margin-left: 8px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 kbd { font: 12px var(--mono); padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; }
 
-/* ---- archivos ---- */
+/* ---- files ---- */
 .file { margin: 22px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: clip; }
 .fhead { position: sticky; top: var(--tb); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 7px 10px 7px 6px; background: var(--panel); border-bottom: 1px solid var(--line); cursor: pointer; }
 .file.collapsed .fhead { border-bottom: 0; }
@@ -125,7 +125,7 @@ kbd { font: 12px var(--mono); padding: 1px 6px; border: 1px solid var(--line); b
 .fbody { overflow-x: auto; }
 .note { padding: 14px 16px; color: var(--muted); }
 
-/* ---- código ---- */
+/* ---- code ---- */
 .diff { width: 100%; border-collapse: collapse; font: 13px/1.6 var(--mono); font-variant-ligatures: none; tab-size: 4; }
 .diff td { padding: 0 8px; vertical-align: top; }
 td.num { width: 1%; min-width: 46px; text-align: right; color: var(--muted); white-space: nowrap; user-select: none; cursor: copy; font-size: 12px; line-height: 20.8px; }
@@ -148,7 +148,7 @@ td.am, .ln.am { color: var(--adc); } td.dm, .ln.dm { color: var(--dec); }
 td.am.num, td.dm.num { color: var(--muted); }
 .cm { color: var(--muted); font-style: italic; }
 td.am.code, td.dm.code { font-style: italic; }
-/* un archivo nuevo es verde entero: basta con el borde */
+/* a new file is green all over: the edge is enough */
 .isnew .ac, .isnew .ab { background: color-mix(in srgb, var(--add-bg) 38%, transparent); }
 .isnew .am { background: color-mix(in srgb, var(--adc-bg) 45%, transparent); }
 mark { background: var(--hl); color: inherit; border-radius: 3px; }
@@ -169,7 +169,7 @@ mark { background: var(--hl); color: inherit; border-radius: 3px; }
 .flash td, .flash.row { animation: flash 1.2s ease-out; }
 @keyframes flash { from { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--text) 22%, transparent); } }
 
-/* ---- antes y después ---- */
+/* ---- before and after ---- */
 .morph { display: block; padding: 8px 0; contain: layout style; }
 .row { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .5s cubic-bezier(.3, .9, .3, 1), opacity .4s, transform .5s cubic-bezier(.3, .9, .3, 1); transition-delay: calc(var(--i, 0) * 28ms); }
 .row > div { min-height: 0; overflow: hidden; display: grid; grid-template-columns: 58px minmax(0, 1fr); box-shadow: inset 3px 0 var(--bar, transparent); }
@@ -180,15 +180,15 @@ body:not(.before) .row.del { transform: translateX(-14px); }
 body.before .row.add { transform: translateX(14px); }
 .row.am p, .row.dm p { font-style: italic; }
 body.before .row .n, body:not(.before) .row .o { display: none; }
-/* mientras la luz vuela, el texto que llega espera a que ella lo arme */
+/* while the light flies, the incoming text waits for it to take shape */
 body.flying .row { transform: none !important; transition-delay: 0s; }
 body.flying:not(.before) .row.del, body.flying.before .row.add { transition: grid-template-rows .6s .12s cubic-bezier(.5, 0, .2, 1), opacity .16s; }
 body.flying:not(.before) .row.add, body.flying.before .row.del { transition: grid-template-rows .6s .12s cubic-bezier(.5, 0, .2, 1), opacity .4s .72s; }
 body.still .row, body.flying .row:not(.v) { transition: none !important; }
-#vuelo { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 5; pointer-events: none; }
+#sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 5; pointer-events: none; }
 .morph .gap { margin: 6px 0; background: var(--bg); }
 
-/* ---- filtros de línea ---- */
+/* ---- line filters ---- */
 body.f-add .ln:not(.a), body.f-del .ln:not(.d), body.f-com .ln:not(.hc), body.f-code .ln.oc, body.f-noblank .ln.ob, body.f-noctx .ln.cx { display: none; }
 body.f-add .unified .ln.x:not(.a), body.f-del .unified .ln.x:not(.d) { display: none; }
 body.f-add .split .l:not(.cx), body.f-del .split .r:not(.cx) { opacity: .3; }
@@ -221,61 +221,61 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
 <div class="layout">
   <aside>
     <div class="brand"><h1 id="repo"></h1><div class="branch" id="branch"></div><div class="head" id="head"></div></div>
-    <div class="search"><input id="filter" type="search" placeholder="Buscar archivo" aria-label="Buscar archivo" autocomplete="off" spellcheck="false"></div>
-    <nav id="filelist" aria-label="Archivos"></nav>
+    <div class="search"><input id="filter" type="search" placeholder="Find a file" aria-label="Find a file" autocomplete="off" spellcheck="false"></div>
+    <nav id="filelist" aria-label="Files"></nav>
     <div class="progress" id="progress"><span></span><i></i></div>
   </aside>
   <main>
     <p class="lead" id="lead"></p>
     <p class="desc" id="desc"></p>
-    <div class="map" id="map"><canvas id="luz" aria-hidden="true"></canvas><canvas id="xray" role="img" aria-label="Silueta de cada archivo, con las líneas cambiadas en color"></canvas><div class="tip" hidden></div></div>
+    <div class="map" id="map"><canvas id="swarm" aria-hidden="true"></canvas><canvas id="xray" role="img" aria-label="Outline of every file, with the changed lines in color"></canvas><div class="tip" hidden></div></div>
     <div class="legend" id="legend"></div>
     <div class="toolbar">
-      <div class="seg" id="mode" role="group" aria-label="Vista">
-        <button data-v="unified">Unificado</button><button data-v="split">Lado a lado</button><button data-v="full">Completo</button><button data-v="morph">Antes y después</button>
+      <div class="seg" id="mode" role="group" aria-label="View">
+        <button data-v="unified">Unified</button><button data-v="split">Side by side</button><button data-v="full">Full file</button><button data-v="morph">Before and after</button>
       </div>
-      <div class="seg strong" id="when" role="group" aria-label="Momento" hidden><button data-v="before">Antes</button><button data-v="after">Después</button></div>
-      <div class="seg" id="lines" role="group" aria-label="Líneas">
-        <button data-v="all">Todo</button><button data-v="add">Agregado</button><button data-v="del">Eliminado</button>
+      <div class="seg strong" id="when" role="group" aria-label="Moment" hidden><button data-v="before">Before</button><button data-v="after">After</button></div>
+      <div class="seg" id="lines" role="group" aria-label="Lines">
+        <button data-v="all">All</button><button data-v="add">Added</button><button data-v="del">Deleted</button>
       </div>
       <div class="push">
-        <div class="menu"><button class="btn" id="b-menu" aria-expanded="false" aria-controls="pop">Mostrar</button>
+        <div class="menu"><button class="btn" id="b-menu" aria-expanded="false" aria-controls="pop">Show</button>
           <div class="pop" id="pop" hidden>
-            <label><input type="radio" name="kind" value="all">Código y comentarios</label>
-            <label><input type="radio" name="kind" value="code">Solo código<kbd>c</kbd></label>
-            <label><input type="radio" name="kind" value="comment">Solo comentarios<kbd>o</kbd></label>
+            <label><input type="radio" name="kind" value="all">Code and comments</label>
+            <label><input type="radio" name="kind" value="code">Code only<kbd>c</kbd></label>
+            <label><input type="radio" name="kind" value="comment">Comments only<kbd>o</kbd></label>
             <hr>
-            <label><input type="checkbox" data-k="context">Líneas sin cambios</label>
-            <label><input type="checkbox" data-k="blank">Líneas en blanco</label>
-            <label><input type="checkbox" data-k="wrap">Ajustar líneas largas</label>
-            <label><input type="checkbox" data-k="tags">Etiquetar comentarios</label>
+            <label><input type="checkbox" data-k="context">Unchanged lines</label>
+            <label><input type="checkbox" data-k="blank">Blank lines</label>
+            <label><input type="checkbox" data-k="wrap">Wrap long lines</label>
+            <label><input type="checkbox" data-k="tags">Label comments</label>
             <hr>
-            <button id="b-collapse">Cerrar todos los archivos</button>
-            <button id="b-expand">Abrir todos los archivos</button>
+            <button id="b-collapse">Close all files</button>
+            <button id="b-expand">Open all files</button>
           </div></div>
         <button class="btn" id="b-theme"></button>
-        <button class="btn" id="b-help">Atajos</button>
+        <button class="btn" id="b-help">Shortcuts</button>
       </div>
       <div id="status" hidden></div>
     </div>
     <div id="files"></div>
   </main>
 </div>
-<dialog id="help"><h2>Atajos de teclado</h2><dl>
-  <dt><kbd>n</kbd> <kbd>p</kbd></dt><dd>Cambio siguiente o anterior</dd>
-  <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Archivo siguiente o anterior</dd>
-  <dt><kbd>v</kbd></dt><dd>Marcar como visto y seguir</dd>
-  <dt><kbd>b</kbd></dt><dd>Pasar del antes al después</dd>
-  <dt><kbd>s</kbd></dt><dd>Unificado o lado a lado</dd>
-  <dt><kbd>f</kbd></dt><dd>Archivo completo</dd>
-  <dt><kbd>x</kbd></dt><dd>Abrir o cerrar el archivo</dd>
-  <dt><kbd>a</kbd> <kbd>d</kbd></dt><dd>Solo agregado o solo eliminado</dd>
-  <dt><kbd>c</kbd> <kbd>o</kbd></dt><dd>Solo código o solo comentarios</dd>
-  <dt><kbd>/</kbd></dt><dd>Buscar archivo</dd>
-  <dt><kbd>t</kbd></dt><dd>Tema claro u oscuro</dd>
-  <dt><kbd>Esc</kbd></dt><dd>Quitar filtros</dd>
+<dialog id="help"><h2>Keyboard shortcuts</h2><dl>
+  <dt><kbd>n</kbd> <kbd>p</kbd></dt><dd>Next or previous change</dd>
+  <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next or previous file</dd>
+  <dt><kbd>v</kbd></dt><dd>Mark as viewed and move on</dd>
+  <dt><kbd>b</kbd></dt><dd>Go from before to after</dd>
+  <dt><kbd>s</kbd></dt><dd>Unified or side by side</dd>
+  <dt><kbd>f</kbd></dt><dd>Full file</dd>
+  <dt><kbd>x</kbd></dt><dd>Open or close the file</dd>
+  <dt><kbd>a</kbd> <kbd>d</kbd></dt><dd>Added only or deleted only</dd>
+  <dt><kbd>c</kbd> <kbd>o</kbd></dt><dd>Code only or comments only</dd>
+  <dt><kbd>/</kbd></dt><dd>Find a file</dd>
+  <dt><kbd>t</kbd></dt><dd>Light or dark theme</dd>
+  <dt><kbd>Esc</kbd></dt><dd>Clear filters</dd>
 </dl></dialog>
-<canvas id="vuelo" aria-hidden="true" hidden></canvas>
+<canvas id="sky" aria-hidden="true" hidden></canvas>
 <div id="toast" role="status"></div>
 <script>
 (() => {
@@ -288,9 +288,9 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     set(k, v) { try { localStorage.setItem("gdiff." + k, JSON.stringify(v)); } catch {} },
   };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const STATUS = { A: "nuevo", D: "eliminado", R: "renombrado", C: "copiado", U: "nuevo, sin seguimiento" };
+  const STATUS = { A: "new", D: "deleted", R: "renamed", C: "copied", U: "new, untracked" };
   const NOISY = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|poetry\.lock|uv\.lock|Cargo\.lock|composer\.lock|Gemfile\.lock|go\.sum)$|\.min\.(js|css)$|\.map$/;
-  const nf = new Intl.NumberFormat("es-CL");
+  const nf = new Intl.NumberFormat("en-US");
   const plural = (n, a, b) => `${nf.format(n)} ${n === 1 ? a : b}`;
   const dirOf = (p) => p.slice(0, p.lastIndexOf("/") + 1);
   const baseOf = (p) => p.slice(p.lastIndexOf("/") + 1);
@@ -298,8 +298,8 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
   let toastT;
   const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1600); };
 
-  // ---------- preparar archivos ----------
-  // cada carpeta junta, también con los archivos sin seguimiento
+  // ---------- prepare the files ----------
+  // keep each folder together, untracked files included
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   files.sort((a, b) => cmp(dirOf(a.newPath), dirOf(b.newPath)) || cmp(a.newPath, b.newPath));
   for (const f of files) {
@@ -318,29 +318,29 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     if (f.full != null) f.text = f.full === "" ? [] : f.full.replace(/\n$/, "").split("\n").map((l) => l.replace(/\r$/, ""));
   }
 
-  // ---------- encabezado ----------
+  // ---------- header ----------
   const T = { add: { code: 0, comment: 0, blank: 0 }, del: { code: 0, comment: 0, blank: 0 } };
   for (const f of files) for (const s of ["add", "del"]) for (const k of ["code", "comment", "blank"]) T[s][k] += f.stats[s][k];
   const tot = (s) => T[s].code + T[s].comment + T[s].blank;
   $("#repo").textContent = meta.repo; $("#branch").textContent = meta.branch; $("#head").textContent = meta.head || "";
   $("#lead").innerHTML = files.length
-    ? `<span class="plus">+${nf.format(tot("add"))}</span> <span class="minus">−${nf.format(tot("del"))}</span> en ${plural(files.length, "archivo", "archivos")}` : "Todo está igual";
+    ? `<span class="plus">+${nf.format(tot("add"))}</span> <span class="minus">−${nf.format(tot("del"))}</span> in ${plural(files.length, "file", "files")}` : "Nothing changed";
   if (!calm.matches) {
     const nums = $$("#lead span"), goal = [tot("add"), tot("del")], sg = ["+", "−"]; let b = 0;
     const up = (now) => { b ||= now; const e = 1 - Math.pow(1 - Math.min(1, (now - b) / 1500), 4); nums.forEach((x, i) => (x.textContent = sg[i] + nf.format(Math.round(goal[i] * e)))); if (e < 1) requestAnimationFrame(up); };
     requestAnimationFrame(up);
   }
-  $("#desc").textContent = `${meta.description}${meta.untracked ? ", más archivos nuevos" : ""}. ${meta.generatedAt}`;
+  $("#desc").textContent = `${meta.description}${meta.untracked ? ", plus new files" : ""}. ${meta.generatedAt}`;
   $("#desc").title = meta.root;
-  const LEG = [["add", "code", "código agregado", "--add"], ["add", "comment", "comentarios agregados", "--adc"], ["del", "code", "código eliminado", "--del"], ["del", "comment", "comentarios eliminados", "--dec"]];
-  $("#legend").innerHTML = LEG.map(([s, k, name, v], i) => (T[s][k] ? `<button data-i="${i}" title="Ver solo esto"><i style="background:var(${v})"></i><b>${nf.format(T[s][k])}</b> ${name}</button>` : "")).join("");
+  const LEG = [["add", "code", "code added", "--add"], ["add", "comment", "comments added", "--adc"], ["del", "code", "code deleted", "--del"], ["del", "comment", "comments deleted", "--dec"]];
+  $("#legend").innerHTML = LEG.map(([s, k, name, v], i) => (T[s][k] ? `<button data-i="${i}" title="Show only this"><i style="background:var(${v})"></i><b>${nf.format(T[s][k])}</b> ${name}</button>` : "")).join("");
 
-  // ---------- colores de sintaxis ----------
+  // ---------- syntax colors ----------
   const KW = new Set("abstract and as async await break case catch class const continue debugger declare def default defer del delete do elif else enum except export extends extern final finally fn for foreach from func function global go goto if impl implements import in instanceof interface is lambda let loop match mod module mut namespace new nil nonlocal not null or package pass private protected pub public raise readonly ref return select self static struct super switch then this throw throws trait try type typeof undefined union unless until use using var void when where while with yield true false True False None done esac fi echo local".split(" "));
   const SQL = new Set("select from where and or not null insert into values update set delete create table index view drop alter add join left right inner outer on group by order having limit offset as distinct union all primary key foreign references default case when then else end in is like between exists asc desc with returning".split(" "));
   const STR = `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|\`(?:\\\\.|[^\`\\\\])*\``;
   const NUM = "\\b\\d[\\w.]*\\b", ID = "[A-Za-z_$][\\w$]*";
-  // grupos: 1 comentario, 2 texto, 3 número, 4 propiedad, 5 identificador
+  // groups: 1 comment, 2 string, 3 number, 4 property, 5 identifier
   const rx = (com, prop = "(?!)") => new RegExp(`(${com})|(${STR})|(${NUM})|(${prop})|(${ID})`, "g");
   const FAM = {
     c: rx("\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)"), hash: rx("(?<=^|\\s)#.*"), sql: rx("--.*|\\/\\*.*?(?:\\*\\/|$)"),
@@ -376,7 +376,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     }
     return out;
   }
-  // une los colores con los tramos resaltados
+  // merges the colors with the highlighted ranges
   function paint(l, lang, marks) {
     const s = l.s, tk = l.k === "comment" ? [] : tokens(s, lang);
     if (!tk.length && !marks) return esc(s);
@@ -397,7 +397,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     return h + (open ? "</mark>" : "");
   }
 
-  // ---------- comparar palabra por palabra ----------
+  // ---------- word by word comparison ----------
   const words = (s) => s.match(/[\p{L}\p{N}_$]+|\s+|[^\s]/gu) || [];
   function wordDiff(a, b) {
     if (a.length + b.length > 4000) return null;
@@ -421,7 +421,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     const ranges = (W, keep) => {
       const out = []; let at = 0;
       W.forEach((x, i) => {
-        // un espacio entre dos palabras cambiadas también se resalta
+        // a space between two changed words is highlighted too
         const on = !keep[i] || (!x.trim() && i > 0 && i < W.length - 1 && !keep[i - 1] && !keep[i + 1]);
         if (on) { const l = out[out.length - 1]; if (l && l[1] === at) l[1] += x.length; else out.push([at, at + x.length]); }
         at += x.length;
@@ -431,7 +431,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     return [ranges(A, keepA), ranges(B, keepB)];
   }
   const bag = (s) => new Set(s.match(/[\p{L}\p{N}_$]+/gu) || []);
-  // empareja cada línea eliminada con la agregada que más se le parece, sin cruzarlas
+  // pairs each deleted line with the most similar added one, never crossing pairs
   function pair(dels, adds) {
     const n = dels.length, m = adds.length, out = [];
     let match = [];
@@ -460,7 +460,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     }
     return out;
   }
-  // un hunk: líneas de contexto y bloques de cambio ya emparejados
+  // a hunk: context lines and change blocks, already paired
   function blocks(hk) {
     if (hk.blocks) return hk.blocks;
     const out = [], L = hk.lines;
@@ -474,7 +474,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     return (hk.blocks = out);
   }
 
-  // ---------- filas ----------
+  // ---------- rows ----------
   const color = (l) => (l.t === " " ? "cx" : (l.t === "+" ? "a" : "d") + { code: "c", comment: "m", blank: "b" }[l.k]);
   const flags = (ls) => {
     const c = ls.filter((l) => l && l.t !== " ");
@@ -483,14 +483,14 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
       (c.every((l) => l.k === "comment") ? " oc" : "") + (c.every((l) => l.k === "blank") ? " ob" : "");
   };
   const rowCls = (ls) => (ls.some((l) => l && l.t !== " ") ? "ln x" + flags(ls) : "ln cx");
-  const eol = (l) => (l.noeol ? '<span class="eol">sin salto de línea al final</span>' : "");
-  const tag = (l) => (l.k === "comment" && l.t !== " " ? '<span class="tag">comentario</span>' : "");
+  const eol = (l) => (l.noeol ? '<span class="eol">no newline at end of file</span>' : "");
+  const tag = (l) => (l.k === "comment" && l.t !== " " ? '<span class="tag">comment</span>' : "");
   const sign = (l) => (l.t === "+" ? "+" : l.t === "-" ? "−" : "");
   const code = (l, f) => paint(l, f.lang, l.m) + tag(l) + eol(l);
   const cm = (l) => (l.t === " " && l.k === "comment" ? " cm" : "");
   const at = (l) => (l.n != null ? ` data-n="${l.n}"` : "") + (l.o != null ? ` data-o="${l.o}"` : "");
 
-  // Líneas ocultas entre hunks, si está el archivo completo para mostrarlas
+  // Lines hidden between hunks, if the full file is there to show them
   function gapParts(f, g) {
     const prev = f.hunks[g - 1], next = f.hunks[g];
     const from = prev ? prev.ne : 1, to = next ? next.ns : f.text ? f.text.length + 1 : from;
@@ -503,8 +503,8 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
   }
   function gapHTML(p, g, f) {
     if (!p.left) return "";
-    const txt = plural(p.left, "línea igual", "líneas iguales"), ctx = p.ctx ? `<code>${esc(p.ctx)}</code>` : "";
-    return f.text ? `<button data-gap="${g}" title="Mostrar">${txt}${ctx}</button>` : `<div>${txt}${ctx}</div>`;
+    const txt = plural(p.left, "unchanged line", "unchanged lines"), ctx = p.ctx ? `<code>${esc(p.ctx)}</code>` : "";
+    return f.text ? `<button data-gap="${g}" title="Show">${txt}${ctx}</button>` : `<div>${txt}${ctx}</div>`;
   }
   function walk(f, ctxRow, blockRows, gapRow) {
     let h = "";
@@ -548,24 +548,24 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     let h = "";
     for (let n = 1; n <= f.text.length + 1; n++) {
       const d = dels.get(n);
-      if (d) h += `<tr class="ln x delmark${flags(d)}" data-count="${d.length}"><td class="num"></td><td class="sg dc">−</td><td class="code dc"><button aria-expanded="false">${plural(d.length, "línea eliminada", "líneas eliminadas")} aquí</button></td></tr>` + d.map((l) => row(l, " fold")).join("");
+      if (d) h += `<tr class="ln x delmark${flags(d)}" data-count="${d.length}"><td class="num"></td><td class="sg dc">−</td><td class="code dc"><button aria-expanded="false">${plural(d.length, "line", "lines")} deleted here</button></td></tr>` + d.map((l) => row(l, " fold")).join("");
       if (n <= f.text.length) h += row(adds.get(n) || { t: " ", k: "code", s: f.text[n - 1], n });
     }
     return `<table class="diff full">${h}</table>`;
   }
 
-  // ---------- lista y tarjetas ----------
+  // ---------- list and cards ----------
   const nav = $("#filelist"), container = $("#files");
   const items = [], cards = [], rendered = new Set(), fileMode = {};
   let mode = store.get("mode", "unified"), active = -1, lastDir = null, group;
   const seenList = store.get("seen", []), seen = new Set(seenList);
   const CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>';
-  const counts = (f) => (f.binary ? "binario" : [f.add ? `<span class="plus">+${nf.format(f.add)}</span>` : "", f.del ? `<span class="minus">−${nf.format(f.del)}</span>` : ""].join(" "));
+  const counts = (f) => (f.binary ? "binary" : [f.add ? `<span class="plus">+${nf.format(f.add)}</span>` : "", f.del ? `<span class="minus">−${nf.format(f.del)}</span>` : ""].join(" "));
 
   const rowEst = (f) => Math.min(6000, f.hunks.reduce((a, h) => a + h.lines.length + 1, 0)) * 21;
   files.forEach((f, i) => {
     const dir = dirOf(f.newPath);
-    if (dir !== lastDir) { group = document.createElement("div"); group.innerHTML = `<div class="dir">${esc(dir || "raíz")}</div>`; nav.append(group); lastDir = dir; }
+    if (dir !== lastDir) { group = document.createElement("div"); group.innerHTML = `<div class="dir">${esc(dir || "root")}</div>`; nav.append(group); lastDir = dir; }
     const it = document.createElement("button");
     it.className = "item"; it.title = f.newPath;
     it.innerHTML = `<span class="st ${f.status}">${f.status === "M" ? "" : f.status === "U" ? "A" : f.status}</span><span class="nm">${esc(baseOf(f.newPath))}</span><span class="nums">${counts(f)}</span>`;
@@ -576,11 +576,11 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     el.className = "file" + (f.status === "A" || f.status === "U" ? " isnew" : ""); el.id = "f" + i;
     if (f.add + f.del > 1500 || NOISY.test(f.newPath) || f.status === "D" || seen.has(f.hash)) el.classList.add("collapsed");
     const moved = f.oldPath !== f.newPath ? `<s>${esc(f.oldPath)}</s> ` : "";
-    el.innerHTML = `<div class="fhead"><button class="chev" aria-label="Abrir o cerrar ${esc(baseOf(f.newPath))}">${CHEV}</button>
+    el.innerHTML = `<div class="fhead"><button class="chev" aria-label="Open or close ${esc(baseOf(f.newPath))}">${CHEV}</button>
       <span class="path">${moved}<span>${esc(dir)}</span><b>${esc(baseOf(f.newPath))}</b></span><span class="state">${STATUS[f.status] || ""}</span>
-      <span class="fcount">${counts(f)}</span><button class="fbtn" data-a="copy">Copiar ruta</button>${f.text ? '<button class="fbtn" data-a="full" aria-pressed="false">Completo</button>' : ""}<button class="fbtn" data-a="seen" aria-pressed="false">Visto</button></div><div class="fbody"></div>`;
+      <span class="fcount">${counts(f)}</span><button class="fbtn" data-a="copy">Copy path</button>${f.text ? '<button class="fbtn" data-a="full" aria-pressed="false">Full file</button>' : ""}<button class="fbtn" data-a="seen" aria-pressed="false">Viewed</button></div><div class="fbody"></div>`;
     $(".fbody", el).style.minHeight = f.hunks.length ? rowEst(f) + "px" : "";
-    if (f.comments) $(".fcount", el).title = `${f.stats.add.comment} comentarios agregados, ${f.stats.del.comment} eliminados`;
+    if (f.comments) $(".fcount", el).title = `${f.stats.add.comment} comments added, ${f.stats.del.comment} deleted`;
     $(".fhead", el).onclick = (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a;
       if (a === "copy") copy(f.newPath); else if (a === "full") toggleFull(i); else if (a === "seen") setSeen(i, !seen.has(f.hash)); else toggle(i);
@@ -588,10 +588,10 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     container.append(el); cards.push(el);
   });
   if (!files.length) {
-    container.innerHTML = '<div class="empty"><b>No hay cambios</b>Edita algo y vuelve a ejecutar gdiff.</div>';
+    container.innerHTML = '<div class="empty"><b>No changes</b>Edit something and run gdiff again.</div>';
     for (const s of [".toolbar", "#map", "#legend", ".search", "#progress"]) $(s).hidden = true;
   }
-  const copy = (t) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copiado: " + t), () => toast("No se pudo copiar. Es: " + t));
+  const copy = (t) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied: " + t), () => toast("Could not copy. It is: " + t));
 
   const effMode = (i) => fileMode[i] || mode;
   function renderBody(i) {
@@ -599,11 +599,11 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     $('[data-a="full"]', cards[i])?.setAttribute("aria-pressed", em === "full");
     const note = (t) => `<div class="note">${esc(t)}</div>`;
     let h = f.notes.length ? note(f.notes.join(", ")) : "";
-    if (f.binary) h += note("Archivo binario, sin vista previa.");
+    if (f.binary) h += note("Binary file, no preview.");
     else if (em === "full" && f.text) h += renderFull(f);
-    else if (!f.hunks.length) h += f.notes.length ? "" : note("El contenido no cambió.");
+    else if (!f.hunks.length) h += f.notes.length ? "" : note("The content did not change.");
     else {
-      if (em === "full") h += note(f.status === "D" ? "El archivo ya no existe. Este es el diff." : `No está el archivo completo${f.fullNote ? ` (${f.fullNote})` : ""}. Este es el diff.`);
+      if (em === "full") h += note(f.status === "D" ? "The file no longer exists. This is the diff." : `The full file is not available${f.fullNote ? ` (${f.fullNote})` : ""}. This is the diff.`);
       h += em === "split" ? renderSplit(f) : em === "morph" ? renderMorph(f) : renderUnified(f);
     }
     body.innerHTML = h; body.style.minHeight = ""; rendered.add(i);
@@ -611,7 +611,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
   const ensure = (i) => { if (!rendered.has(i) && !cards[i].classList.contains("collapsed")) renderBody(i); };
   function toggle(i, shut = !cards[i].classList.contains("collapsed")) { cards[i].classList.toggle("collapsed", shut); if (!shut) ensure(i); }
   function toggleFull(i) {
-    if (!files[i].text) return toast("Este archivo no tiene vista completa");
+    if (!files[i].text) return toast("This file has no full view");
     if (effMode(i) === "full") fileMode[i] = mode === "full" ? "unified" : undefined; else fileMode[i] = "full";
     cards[i].classList.remove("collapsed"); renderBody(i);
   }
@@ -629,10 +629,10 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     } else if (num && num.textContent) copy(f.newPath + ":" + num.textContent);
   });
 
-  // solo se dibuja lo que está cerca de la pantalla
+  // only what is near the screen gets drawn
   const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && ensure(+e.target.id.slice(1))), { rootMargin: "1200px 0px" });
   cards.forEach((c) => io.observe(c));
-  // el archivo activo es el que está justo bajo la barra
+  // the active file is the one right under the toolbar
   let spying = false;
   addEventListener("scroll", () => {
     if (spying) return; spying = true;
@@ -654,7 +654,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
   function scrollToEl(el, pad) {
     const me = ++jump, end = performance.now() + 350;
     const go = () => { if (me !== jump) return; const d = el.getBoundingClientRect().top - pad; if (Math.abs(d) > 0.5) scrollBy({ top: d, behavior: "instant" }); if (performance.now() < end) requestAnimationFrame(go); };
-    go(); // al dibujarse los vecinos cambia el alto
+    go(); // the height changes as the neighbours are drawn
   }
   function goTo(i) { if (!cards[i]) return; toggle(i, false); scrollToEl(cards[i], barH() + 10); setActive(i); }
   function flash(el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1300); }
@@ -676,23 +676,23 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     scrollToEl(starts[k], line); flash(starts[k]);
   }
 
-  // ---------- vistos ----------
+  // ---------- viewed ----------
   function setSeen(i, on) {
     const h = files[i].hash;
     if (on) seen.add(h); else seen.delete(h);
     store.set("seen", [...seen].slice(-800));
     toggle(i, on); paintSeen();
-    if (on && files.every((f) => seen.has(f.hash))) { scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" }); luz?.again(); toast("Todo visto"); }
+    if (on && files.every((f) => seen.has(f.hash))) { scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" }); swarm?.again(); toast("All viewed"); }
   }
   function paintSeen() {
     let n = 0;
     files.forEach((f, i) => { const s = seen.has(f.hash); n += s; items[i].classList.toggle("seen", s); cards[i].classList.toggle("seen", s); $('[data-a="seen"]', cards[i]).setAttribute("aria-pressed", s); });
-    $("#progress span").textContent = n && n === files.length ? "Todo visto" : `${n} de ${plural(files.length, "archivo visto", "archivos vistos")}`;
+    $("#progress span").textContent = n && n === files.length ? "All viewed" : `${n} of ${plural(files.length, "file", "files")} viewed`;
     $("#progress i").style.setProperty("--p", files.length ? n / files.length : 0);
     draw();
   }
 
-  // ---------- radiografía ----------
+  // ---------- x-ray ----------
   const cv = $("#xray"), cx = cv.getContext("2d"), tip = $("#map .tip");
   let lay = null, hover = null, spot = null, t0 = 0, queued = false;
   const CAP = 500;
@@ -708,7 +708,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     const pick = step > 1 ? Array.from({ length: CAP }, (_, i) => { const s = all.slice(Math.floor(i * step), Math.max(Math.floor(i * step) + 1, Math.floor((i + 1) * step))); return s.find((l) => l.t !== " ") || s[0]; }) : all;
     return pick.map((l) => { const s = l.s.replace(/\t/g, "    ").trimEnd(), ind = s.length - s.trimStart().length; return { l, x: Math.min(ind, 50), w: Math.max(l.t === " " ? 0 : 5, Math.min(s.length - ind, 84 - Math.min(ind, 50))) }; });
   });
-  const wide = xray.map((ls) => ls.reduce((m, q) => Math.max(m, q.x + q.w), 8)); // ancho real de cada archivo
+  const wide = xray.map((ls) => ls.reduce((m, q) => Math.max(m, q.x + q.w), 8)); // real width of each file
   function layout() {
     const W = cv.clientWidth, H = 230;
     if (!W) return;
@@ -721,12 +721,12 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     }
     const dpr = devicePixelRatio || 1, h = Math.ceil(lay.H) + 24;
     cv.width = W * dpr; cv.height = h * dpr; cv.style.height = h + "px"; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    luz?.build();
+    swarm?.build();
   }
-  // Un punto de luz por carácter: llegan sueltos y se reúnen hasta formar cada archivo.
-  // Sin WebGL queda la versión de trazos que dibuja paintMap.
-  function makeLuz() {
-    const c = $("#luz"), gl = c.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+  // One point of light per character: they arrive scattered and gather into each file.
+  // Without WebGL, paintMap draws a version made of strokes.
+  function makeSwarm() {
+    const c = $("#swarm"), gl = c.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) return null;
     const VS = `attribute vec4 a; attribute vec2 b; attribute float al;
       uniform vec2 res, ptr; uniform float t, dpr, size, stir; uniform mediump float dark; uniform vec3 col[5]; varying vec4 v; varying float core;
@@ -753,7 +753,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
       void main() { float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard;
         float body = core > .9 ? 1. : smoothstep(core + .14, core - .06, r);
         float halo = core > .9 ? 0. : (1. - r) * (1. - r) * mix(.05, .2, dark) * glow;
-        // el cuerpo tapa y solo el halo suma: así muchos puntos juntos conservan su color
+        // the body covers and only the halo adds up, so crowded points keep their color
         gl_FragColor = vec4(v.rgb * min(1., body + halo), body + halo * mix(1., .25, dark)) * min(1., v.a); }`;
     const pr = gl.createProgram();
     for (const [ty, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const sh = gl.createShader(ty); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(pr, sh); }
@@ -785,7 +785,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
       gl.uniform2f(u.res, c.clientWidth, c.clientHeight); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.size, Math.max(1, Math.min(uw * 1.05, lh * 0.7))); gl.uniform1f(u.glow, Math.max(0.12, Math.min(1, uw * uw * 0.8)));
       tint(); wake();
     }
-    // brillo de cada archivo según lo que se mira, se filtra o ya se vio
+    // brightness of each file: hovered, filtered or already viewed
     function tint() {
       if (!n) return;
       const th = document.documentElement.dataset.theme, a = files.map((f, i) => (!shown(i) ? 0.1 : hover && hover.i !== i ? 0.4 : seen.has(f.hash) ? 0.35 : 1));
@@ -807,10 +807,10 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     }
     const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
     new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) wake(); }).observe(c);
-    c.addEventListener("webglcontextlost", () => { luz = null; c.hidden = true; draw(); });
+    c.addEventListener("webglcontextlost", () => { swarm = null; c.hidden = true; draw(); });
     return { build, tint, again: () => { born = 0; wake(); } };
   }
-  let luz = null; try { luz = makeLuz(); } catch {}
+  let swarm = null; try { swarm = makeSwarm(); } catch {}
   const draw = () => { if (!queued) { queued = true; requestAnimationFrame(paintMap); } };
   function paintMap(now) {
     queued = false; if (!lay || !files.length) return;
@@ -822,7 +822,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     cx.clearRect(0, 0, W, H + 30);
     for (const r of lay.fs) {
       const base = !shown(r.i) ? 0.12 : hover && hover.i !== r.i ? 0.4 : seen.has(files[r.i].hash) ? 0.35 : 1;
-      if (luz) { if (hover && hover.i === r.i && hover.l) { const k = xray[r.i].findIndex((q) => q.l === hover.l); cx.globalAlpha = 0.9; cx.fillStyle = v("--text"); cx.fillRect(r.x + Math.floor(k / per) * (r.cw + 5 * s) - 6, (k % per) * lh, 2, Math.max(3, lh)); } }
+      if (swarm) { if (hover && hover.i === r.i && hover.l) { const k = xray[r.i].findIndex((q) => q.l === hover.l); cx.globalAlpha = 0.9; cx.fillStyle = v("--text"); cx.fillRect(r.x + Math.floor(k / per) * (r.cw + 5 * s) - 6, (k % per) * lh, 2, Math.max(3, lh)); } }
       else for (const pass of [0, 1]) xray[r.i].forEach(({ l, x, w }, k) => {
         if ((l.t !== " ") !== !!pass || !w) return;
         const X = r.x + Math.floor(k / per) * (r.cw + 5 * s) + x * u, Y = (k % per) * lh, c = color(l);
@@ -839,7 +839,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
       let name = baseOf(files[r.i].newPath);
       if (r.w > 44) { if (cx.measureText(name).width > r.w) { while (name && cx.measureText(name + "…").width > r.w) name = name.slice(0, -1); name += "…"; } cx.fillText(name, r.x, H + 20); }
     }
-    cx.globalAlpha = 1; luz?.tint(); if (p < 1) draw();
+    cx.globalAlpha = 1; swarm?.tint(); if (p < 1) draw();
   }
   function hit(e) {
     const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
@@ -867,7 +867,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     st.lines = same ? "all" : s; st.kind = same ? "all" : k; applyFilters();
   };
 
-  // ---------- filtros ----------
+  // ---------- filters ----------
   const DEF = { lines: "all", kind: "all", context: true, blank: true, tags: false, wrap: true };
   const st = { ...DEF, ...store.get("filters2", {}) };
   const on = (id, v) => $$(`#${id} button`).forEach((b) => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); });
@@ -886,9 +886,9 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
       cards[i].hidden = items[i].hidden = !ok; n += ok;
     });
     for (const g of nav.children) g.hidden = !g.querySelector(".item:not([hidden])");
-    const what = [q && `«${q}»`, st.lines !== "all" && (st.lines === "add" ? "solo agregado" : "solo eliminado"), st.kind !== "all" && (st.kind === "code" ? "solo código" : "solo comentarios"), !st.context && "sin contexto", !st.blank && "sin líneas en blanco"].filter(Boolean);
+    const what = [q && `“${q}”`, st.lines !== "all" && (st.lines === "add" ? "added only" : "deleted only"), st.kind !== "all" && (st.kind === "code" ? "code only" : "comments only"), !st.context && "no context", !st.blank && "no blank lines"].filter(Boolean);
     $("#status").hidden = !what.length;
-    $("#status").innerHTML = `${n} de ${plural(files.length, "archivo", "archivos")}: ${esc(what.join(", "))} <button>Quitar filtros</button>`;
+    $("#status").innerHTML = `${n} of ${plural(files.length, "file", "files")}: ${esc(what.join(", "))} <button>Clear filters</button>`;
     sizeBar(); draw();
   }
   const clear = () => { Object.assign(st, { lines: "all", kind: "all", context: true, blank: true }); $("#filter").value = ""; applyFilters(); };
@@ -904,7 +904,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
   $("#b-collapse").onclick = () => { cards.forEach((_, i) => toggle(i, true)); menu(false); };
   $("#b-expand").onclick = () => { cards.forEach((c) => { c.classList.remove("collapsed"); io.unobserve(c); io.observe(c); }); menu(false); };
 
-  // ---------- vistas ----------
+  // ---------- views ----------
   let playT;
   const setWhen = (w, fly) => {
     clearTimeout(playT); on("when", w);
@@ -913,9 +913,9 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     endFlight(); B.add("still"); B.toggle("before", w === "before"); void document.body.offsetHeight; B.remove("still");
   };
 
-  // El código que se va se deshace en luz, y esa misma luz arma el que llega.
+  // The outgoing code dissolves into light, and that same light builds the incoming one.
   let flying = 0;
-  const vc = $("#vuelo"), vx = vc.getContext("2d");
+  const vc = $("#sky"), vx = vc.getContext("2d");
   function endFlight() { cancelAnimationFrame(flying); flying = 0; vc.hidden = true; document.body.classList.remove("flying"); document.documentElement.style.overflowAnchor = ""; }
   function flight(w) {
     endFlight();
@@ -925,11 +925,11 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     const ink = Object.fromEntries([["ac", "--add"], ["ab", "--add"], ["am", "--adc"], ["dc", "--del"], ["db", "--del"], ["dm", "--dec"]].map(([k, v]) => [k, css.getPropertyValue(v).trim().slice(1).match(/../g).map((x) => parseInt(x, 16))]));
     const probe = document.createElement("span"); probe.style.cssText = "font:13px/1.6 var(--mono);position:absolute;visibility:hidden"; probe.textContent = "0".repeat(100); document.body.append(probe);
     const cw = probe.offsetWidth / 100; probe.remove();
-    // solo se anima lo que está en pantalla; el resto cambia de inmediato
+    // only what is on screen is animated; the rest changes at once
     $$(".row.v").forEach((x) => x.classList.remove("v"));
     const near = cards.filter((c) => { const b = c.getBoundingClientRect(); return b.bottom > -innerHeight && b.top < innerHeight * 2; });
     const rows = near.flatMap((c) => $$(".row", c)), live = [];
-    // varios puntos por carácter, en el lugar donde se ve
+    // several points per character, right where it is seen
     const points = (type, dy) => {
       const out = [];
       for (const row of rows) {
@@ -945,7 +945,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     const top = () => (anchor ? anchor.getBoundingClientRect().top : 0), y0 = top(), scroll0 = scrollY;
     document.documentElement.style.overflowAnchor = "none";
     let from = points(gone, 0);
-    // se mide el final sin mostrarlo
+    // measure the end state without showing it
     B.add("still"); B.toggle("before", back); void document.body.offsetHeight;
     const dy = y0 - top(); let to = points(come, dy);
     B.toggle("before", !back); void document.body.offsetHeight; scrollTo({ top: scroll0, behavior: "instant" });
@@ -954,7 +954,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     from = thin(from, 7000); to = thin(to, 7000);
     const n = Math.max(from.length, to.length), rnd = Math.random, parts = [];
     for (let i = 0; i < n; i++) {
-      // en orden de lectura: cada línea se convierte en la que ocupa su lugar
+      // in reading order: each line turns into the one that takes its place
       const a = from.length ? from[Math.floor((i * from.length) / n)] : null, b = to.length ? to[Math.floor((i * to.length) / n)] : null;
       const extra = rnd() * 6.283, R = 60 + rnd() * 170;
       parts.push({ a: a || [b[0] + Math.cos(extra) * R, b[1] + Math.sin(extra) * R, b[2]], b: b || [a[0] + (rnd() - 0.5) * 90, a[1] + 120 + rnd() * 260, a[2]], lost: !b, born: !a, d: rnd() * 0.2, k: (rnd() - 0.5) * 2, z: 1 + rnd() * rnd() * 2.2 });
@@ -962,7 +962,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     const dpr = Math.min(2, devicePixelRatio || 1), dark = document.documentElement.dataset.theme === "dark";
     vc.hidden = false; vc.width = innerWidth * dpr; vc.height = innerHeight * dpr; vx.setTransform(dpr, 0, 0, dpr, 0, 0);
     vx.globalCompositeOperation = dark ? "lighter" : "source-over";
-    // cada color se dibuja una vez como un punto con halo y se estampa
+    // each color is drawn once as a point with a halo, then stamped
     const stamps = new Map();
     const stamp = (c) => {
       const k = c.map((v) => Math.round(v / 20) * 20).join(); let m = stamps.get(k);
@@ -998,7 +998,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
     mode = m; store.set("mode", m); on("mode", m); $("#when").hidden = m !== "morph";
     for (const k in fileMode) delete fileMode[k];
     rendered.clear();
-    // conserva el alto mientras se vuelve a dibujar, para no perder el lugar
+    // keep the height while redrawing, so the reader's place is not lost
     cards.forEach((c, i) => { const r = c.getBoundingClientRect(), b = $(".fbody", c); if (r.bottom > -1200 && r.top < innerHeight + 1200) ensure(i); else if (b.innerHTML) { b.style.minHeight = b.offsetHeight + "px"; b.innerHTML = ""; } io.unobserve(c); io.observe(c); });
     setWhen(m === "morph" && !calm.matches ? "before" : "after");
     if (stay) scrollToEl(read, Math.max(y.top, barH() + 10));
@@ -1009,7 +1009,7 @@ dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margi
   $("#when").onclick = (e) => { if (e.target.dataset.v) setWhen(e.target.dataset.v, true); };
   const theme = (t) => {
     if (t) { document.documentElement.dataset.theme = t; store.set("theme", t); }
-    $("#b-theme").textContent = document.documentElement.dataset.theme === "dark" ? "Claro" : "Oscuro"; draw();
+    $("#b-theme").textContent = document.documentElement.dataset.theme === "dark" ? "Light" : "Dark"; draw();
   };
   const flipTheme = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   $("#b-theme").onclick = flipTheme;

@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-// gdiff: mira tus cambios de git hechos de luz.
+// gdiff: see your git changes, made of light.
 //
-//   gdiff            lo que cambiaste desde el último commit (si no hay nada, ese commit)
-//   gdiff 3          los últimos 3 commits
-//   gdiff rama       lo que agrega tu rama
+//   gdiff            what you changed since the last commit (if nothing, that commit)
+//   gdiff 3          the last 3 commits
+//   gdiff branch     what your branch adds
 //
-// También acepta lo mismo que git diff:
-//   gdiff main       comparado con main
-//   gdiff --staged   lo que está en staging
-//   gdiff -- src/    solo una carpeta
+// It also takes anything git diff takes:
+//   gdiff main       compared with main
+//   gdiff --staged   what is staged
+//   gdiff -- src/    just one folder
 //
-// Opciones:
-//   -o archivo.html  dónde guardar la página
-//   --no-open        no abrir el navegador
-//   --no-untracked   sin los archivos nuevos
-//   --no-full        página más liviana, sin los archivos completos
+// Options:
+//   -o file.html     where to save the page
+//   --no-open        do not open the browser
+//   --no-untracked   leave out new files
+//   --no-full        lighter page, without the full files
 
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -24,7 +24,7 @@ import path from "node:path";
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const MAX_UNTRACKED_BYTES = 2 * 1024 * 1024;
 
-// ---------- argumentos ----------
+// ---------- arguments ----------
 const argv = process.argv.slice(2);
 let includeUntracked = true;
 let outFile = null;
@@ -57,7 +57,7 @@ let root;
 try {
   root = git(["rev-parse", "--show-toplevel"], { quiet: true }).trim();
 } catch {
-  console.error("gdiff: no estás dentro de un repositorio git.");
+  console.error("gdiff: you are not inside a git repository.");
   process.exit(1);
 }
 
@@ -71,27 +71,27 @@ try {
 const resolves = (ref) => { try { git(["rev-parse", "--verify", "--quiet", ref + "^{commit}"], { quiet: true }); return true; } catch { return false; } };
 const plural = (n, a, b) => (n === 1 ? a : b);
 const subject = (ref) => git(["log", "-1", "--format=%s", ref], { quiet: true }).trim();
-// los últimos n commits, o todos si la historia es más corta
+// the last n commits, or all of them if the history is shorter
 const lastCommits = (n) => {
   const total = +git(["rev-list", "--count", "--first-parent", "HEAD"], { quiet: true });
   return { args: [n >= total ? EMPTY_TREE : "HEAD~" + n, "HEAD"], n: Math.min(n, total) };
 };
 let label = null;
 
-// ---------- atajos ----------
-// si existe una rama o tag con ese nombre, gana la rama
+// ---------- shortcuts ----------
+// if a branch or tag has that name, it wins
 const first = gitArgs[0];
 if (hasHead && /^[1-9]\d{0,3}$/.test(first || "") && !resolves(first)) {
   const c = lastCommits(+first);
   gitArgs = [...c.args, ...gitArgs.slice(1)];
-  label = c.n === 1 ? "Último commit: " + subject("HEAD") : `Últimos ${c.n} commits`;
-} else if (hasHead && first === "rama" && !resolves("rama")) {
+  label = c.n === 1 ? "Last commit: " + subject("HEAD") : `Last ${c.n} commits`;
+} else if (hasHead && first === "branch" && !resolves("branch")) {
   let head = "";
   try { head = git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { quiet: true }).trim(); } catch {}
   const base = [head.replace(/^origin\//, ""), head, "main", "master", "develop"].find((b) => b && resolves(b));
-  if (!base) { console.error("gdiff: no encontré la rama principal. Prueba con: gdiff <rama>...HEAD"); process.exit(1); }
+  if (!base) { console.error("gdiff: could not find the main branch. Try: gdiff <base>...HEAD"); process.exit(1); }
   gitArgs = [base + "...HEAD", ...gitArgs.slice(1)];
-  label = "Lo que agrega tu rama respecto de " + base;
+  label = "What your branch adds to " + base;
 }
 
 let dashdash = gitArgs.indexOf("--");
@@ -100,14 +100,14 @@ let positional = optsPart.filter((a) => !a.startsWith("-"));
 const isStaged = optsPart.includes("--staged") || optsPart.includes("--cached");
 let defaultMode = positional.length === 0 && !isStaged;
 
-// sin nada pendiente, una página vacía no sirve: se muestra el último commit
+// with nothing pending an empty page is no use: show the last commit
 if (defaultMode && hasHead && gitArgs.length === 0) {
   let pending = true;
   try { pending = git(["status", "--porcelain", includeUntracked ? "--untracked-files=normal" : "--untracked-files=no"], { quiet: true }).trim() !== ""; } catch {}
   if (!pending) {
-    gitArgs = lastCommits(1).args; label = "No hay cambios pendientes. Último commit: " + subject("HEAD");
+    gitArgs = lastCommits(1).args; label = "Nothing pending. Last commit: " + subject("HEAD");
     dashdash = -1; optsPart = gitArgs; positional = gitArgs; defaultMode = false;
-    console.log("gdiff: no hay cambios pendientes, muestro el último commit");
+    console.log("gdiff: nothing pending, showing the last commit");
   }
 }
 
@@ -119,8 +119,8 @@ if (defaultMode) {
 
 let description;
 if (label) description = label;
-else if (defaultMode) description = "Cambios desde el último commit";
-else if (isStaged && positional.length === 0) description = "Cambios en staging";
+else if (defaultMode) description = "Changes since the last commit";
+else if (isStaged && positional.length === 0) description = "Staged changes";
 else description = "git diff " + gitArgs.join(" ");
 
 let raw;
@@ -135,11 +135,11 @@ try {
     ...diffArgs,
   ]);
 } catch (e) {
-  console.error("gdiff: git no entendió «" + gitArgs.join(" ") + "».\n" + String(e.stderr || e.message).trim() + "\n\nVer ejemplos: gdiff -h");
+  console.error("gdiff: git did not understand '" + gitArgs.join(" ") + "'.\n" + String(e.stderr || e.message).trim() + "\n\nFor examples: gdiff -h");
   process.exit(1);
 }
 
-// ---------- detección de comentarios ----------
+// ---------- comment detection ----------
 const C_LIKE = { line: ["//"], block: [["/*", "*/"]], star: true };
 const HASH = { line: ["#"], block: [] };
 const LANGS = {
@@ -183,7 +183,7 @@ function langOf(p) {
   if (base.startsWith(".env")) return { name: "env", rules: HASH };
   if (base.startsWith("dockerfile")) return { name: "dockerfile", rules: HASH };
   const ext = base.includes(".") ? base.split(".").pop() : "";
-  return { name: ext || "texto", rules: LANGS[ext] || null };
+  return { name: ext || "text", rules: LANGS[ext] || null };
 }
 
 function makeClassifier(rules) {
@@ -216,7 +216,7 @@ function makeClassifier(rules) {
   };
 }
 
-// ---------- parser del diff unificado ----------
+// ---------- unified diff parser ----------
 function unquote(p) {
   p = p.trim();
   if (p.startsWith('"') && p.endsWith('"')) p = p.slice(1, -1).replace(/\\(.)/g, "$1");
@@ -254,8 +254,8 @@ function parseDiff(text) {
       else if (line.startsWith("rename to ")) f.newPath = unquote(line.slice(10));
       else if (line.startsWith("copy from ")) { f.status = "C"; f.oldPath = unquote(line.slice(10)); }
       else if (line.startsWith("copy to ")) f.newPath = unquote(line.slice(8));
-      else if (line.startsWith("similarity index ")) f.notes.push("similitud " + line.slice(17));
-      else if (line.startsWith("old mode ")) f.notes.push("modo " + line.slice(9));
+      else if (line.startsWith("similarity index ")) f.notes.push("similarity " + line.slice(17));
+      else if (line.startsWith("old mode ")) f.notes.push("mode " + line.slice(9));
       else if (line.startsWith("new mode ")) f.notes.push("→ " + line.slice(9));
       else if (line.startsWith("Binary files ") || line.startsWith("GIT binary patch")) f.binary = true;
       else if (line.startsWith("--- ")) { const p = stripPrefix(line.slice(4)); if (p) f.oldPath = p; else f.status = "A"; }
@@ -305,7 +305,7 @@ function parseDiff(text) {
   return files;
 }
 
-// el clasificador se crea por archivo: resetear entre archivos
+// the classifier is created per file, so each file is parsed on its own
 function parseAll(text) {
   const chunks = text.split(/\n(?=diff --git )/);
   return chunks.flatMap((c) => parseDiff(c));
@@ -313,9 +313,9 @@ function parseAll(text) {
 
 const files = raw.trim() ? parseAll(raw) : [];
 
-// ---------- archivos sin seguimiento ----------
+// ---------- untracked files ----------
 if (defaultMode && includeUntracked) {
-  // ":/" y --full-name: todo el repo y rutas desde la raíz, aunque se ejecute en una subcarpeta
+  // ":/" and --full-name: the whole repo with paths from the root, even when run in a subfolder
   const pathspec = dashdash >= 0 ? gitArgs.slice(dashdash + 1) : [":/"];
   let list = [];
   try {
@@ -330,11 +330,11 @@ if (defaultMode && includeUntracked) {
     const f = { oldPath: rel, newPath: rel, status: "U", binary: false, hunks: [], stats: newStats(), notes: [] };
     const lang = langOf(rel);
     f.lang = lang.name;
-    if (st.size > MAX_UNTRACKED_BYTES) { f.notes.push(`archivo grande (${(st.size / 1048576).toFixed(1)} MB), contenido omitido`); files.push(f); continue; }
+    if (st.size > MAX_UNTRACKED_BYTES) { f.notes.push(`large file (${(st.size / 1048576).toFixed(1)} MB), content left out`); files.push(f); continue; }
     const buf = fs.readFileSync(abs);
     if (buf.subarray(0, 8000).includes(0)) { f.binary = true; files.push(f); continue; }
     let content = buf.toString("utf8");
-    if (content === "") { f.notes.push("archivo vacío"); files.push(f); continue; }
+    if (content === "") { f.notes.push("empty file"); files.push(f); continue; }
     const noeol = !content.endsWith("\n");
     const ls = content.replace(/\n$/, "").split("\n").map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l));
     const c = makeClassifier(lang.rules);
@@ -350,8 +350,8 @@ if (defaultMode && includeUntracked) {
   }
 }
 
-// ---------- contenido final de cada archivo ----------
-// qué lado del diff es "como queda": working tree, index o un commit
+// ---------- final content of each file ----------
+// which side of the diff is the result: working tree, index or a commit
 function newSideOf() {
   const revs = positional;
   if (revs.length >= 2) return { kind: "rev", ref: revs[revs.length - 1] };
@@ -372,31 +372,31 @@ if (includeFull) {
     try {
       if (side.kind === "worktree") {
         const abs = path.join(root, f.newPath);
-        if (fs.statSync(abs).size > MAX_FULL_BYTES) { f.fullNote = "archivo demasiado grande"; continue; }
+        if (fs.statSync(abs).size > MAX_FULL_BYTES) { f.fullNote = "file too large"; continue; }
         buf = fs.readFileSync(abs);
       } else {
         const spec = side.kind === "index" ? ":" + f.newPath : side.ref + ":" + f.newPath;
         buf = execFileSync("git", ["show", spec], { cwd: root, maxBuffer: 1024 * 1024 * 64, stdio: ["ignore", "pipe", "ignore"] });
-        if (buf.length > MAX_FULL_BYTES) { f.fullNote = "archivo demasiado grande"; continue; }
+        if (buf.length > MAX_FULL_BYTES) { f.fullNote = "file too large"; continue; }
       }
     } catch { continue; }
     if (buf.subarray(0, 8000).includes(0)) continue;
-    if (total + buf.length > MAX_FULL_TOTAL) { f.fullNote = "límite total de contenido alcanzado"; continue; }
+    if (total + buf.length > MAX_FULL_TOTAL) { f.fullNote = "total content limit reached"; continue; }
     total += buf.length;
     f.full = buf.toString("utf8");
   }
 }
 
-// ---------- metadatos ----------
+// ---------- metadata ----------
 const safe = (fn, d = "") => { try { return fn(); } catch { return d; } };
 const meta = {
   repo: path.basename(root),
   root,
-  branch: safe(() => git(["rev-parse", "--abbrev-ref", "HEAD"], { quiet: true }).trim(), "(sin commits)"),
+  branch: safe(() => git(["rev-parse", "--abbrev-ref", "HEAD"], { quiet: true }).trim(), "(no commits)"),
   head: safe(() => git(["log", "-1", "--format=%h · %s", "HEAD"], { quiet: true }).trim()),
   description,
   untracked: defaultMode && includeUntracked,
-  generatedAt: new Date().toLocaleString("es-CL"),
+  generatedAt: new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }),
 };
 
 // ---------- HTML ----------
@@ -419,7 +419,7 @@ const tot = files.reduce((a, f) => {
   for (const s of ["add", "del"]) for (const k of ["code", "comment", "blank"]) a[s] += f.stats[s][k];
   return a;
 }, { add: 0, del: 0 });
-console.log(`gdiff: ${files.length} ${plural(files.length, "archivo", "archivos")}, +${tot.add} −${tot.del}\n${outFile}`);
+console.log(`gdiff: ${files.length} ${plural(files.length, "file", "files")}, +${tot.add} −${tot.del}\n${outFile}`);
 
 if (openBrowser) {
   const p = process.platform;

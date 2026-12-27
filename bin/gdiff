@@ -1,5 +1,5 @@
 #!/bin/sh
-# resuelve symlinks para encontrar la carpeta real del repo
+# follow symlinks to find the real repo folder
 SELF="$0"
 while [ -L "$SELF" ]; do
   T="$(readlink "$SELF")"
